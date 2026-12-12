@@ -24,7 +24,7 @@
 | Coroutines | 1.6.4 | 函式庫編譯、測試和使用端範例採相同版本 |
 | Kotlin | 2.1.0 | 語言版本 1.9、JVM 1.8。AAR 的 POM 維持 stdlib-jdk8 1.8.10 |
 | 建置工具 | AGP 8.13.1、Gradle 8.13 | JDK 17、Build Tools 35.0.0 |
-| compileSdk | **36** | net 與 sample 一致。sample 的 targetSdk 保持 33，接入 App 自訂目標版本 |
+| compileSdk | **36** | net 與 sample 一致。另以 SDK 33 編譯透過 POM 引用 AAR 的 Java 與 Kotlin 接入端。sample 的 targetSdk 保持 33，接入 App 自訂目標版本 |
 | minSdk | **21** | 對齊 OkHttp 4.10.0 的 Android 5.0 最低要求；API 19–20 不在支援範圍 |
 
 **OkHttp 5.x（含 5.3.2／Issue #266）**：列為對照風險線，首版**不**宣稱支援；修掉 internal API 後再單開矩陣驗證。

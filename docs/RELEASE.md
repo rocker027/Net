@@ -70,12 +70,12 @@ repositories {
 ```gradle
 dependencies {
     implementation files('libs/Net-3.7.0-compat.2.aar')
-    implementation 'androidx.documentfile:documentfile:1.1.0'
-    implementation 'androidx.startup:startup-runtime:1.2.0'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.startup:startup-runtime:1.1.1'
     implementation 'com.squareup.okhttp3:okhttp:4.10.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'
-    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.6.2'
 }
 ```
@@ -87,6 +87,7 @@ dependencies {
 | OkHttp | 4.10.0（已驗證） |
 | Kotlin | 編譯器 2.1.0、語言版本 1.9、JVM 1.8。Net 的 POM 保留 stdlib-jdk8 1.8.10 |
 | Coroutines | 1.6.4 |
+| compileSdk | Net 與 sample 使用 36。接入檢查分別用 33 解析發行 POM 並編譯呼叫端，以及用 36 合併本機 AAR |
 | minSdk | 21。見 [Android 目標版本決策](adr/0001-library-target-sdk.md) |
 
 OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR 跑過 JVM 單元測試（Robolectric）與 R8 靜態檢查，未在真機與 Release 混淆後執行；本 repo 的宣告及實際單元測試解析版本見上表，不作其他版本的正式承諾。
@@ -114,7 +115,7 @@ OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR �
 
 ## CI
 
-`.github/workflows/ci.yml` 在推送至 `master`、`fix/**`、Pull Request 及手動執行時觸發。Android 建置使用 Ubuntu 24.04、JDK 17、Android SDK 36、Build Tools 35.0.0、Gradle 8.13 和 Android Gradle Plugin 8.13.1。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`。
+`.github/workflows/ci.yml` 在推送至 `master`、`fix/**`、Pull Request 及手動執行時觸發。Android 建置使用 Ubuntu 24.04、JDK 17、Android SDK 36、Build Tools 35.0.0、Gradle 8.13 和 Android Gradle Plugin 8.13.1。接入檢查另需安裝 Android SDK 33。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`。
 
 1. 執行 `tools/check_security.py` 核對 [Gradle Wrapper 和發行檔的官方雜湊](https://gradle.org/release-checksums/)與安全設定，再用 `tools/test_build_checks.py` 測試警告偵測與失敗條件。
 2. `tools/check_warnings.py` 停用建置快取並強制重跑兩模組的 Debug、Release 單元測試和 Lint。它也會建置 AAR、POM、sample APK 和 Android 測試 APK，並檢查 Release 的完整相依圖。Android 測試 APK 僅編譯。
@@ -170,4 +171,4 @@ python3 tools/check_security.py --artifacts
 python3 tools/check_integration.py
 ```
 
-最後一項檢查會以臨時專案編譯 Kotlin 與 Java 使用端，驗證 AAR 合併、直接與間接引入偵錯套件的拒絕行為，以及未簽署、部分設定與合成測試簽章。請先完成前述建置，準備離線依賴。流程不會安裝或啟動 App。
+最後一項檢查會把本次建置的 AAR 和 POM 放入暫存 Maven 倉庫，以 SDK 33 檢查傳遞相依並編譯 Kotlin 與 Java 使用端。另一個 SDK 36 專案直接載入 AAR。檢查也涵蓋直接與間接引入偵錯套件的拒絕行為，以及未簽署、部分設定與合成測試簽章。請先完成前述建置，準備離線依賴。流程不會安裝或啟動 App。

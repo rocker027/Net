@@ -18,5 +18,6 @@
 
 - 開發環境使用 JDK 17、Gradle 8.13、Android Gradle Plugin 8.13.1 與 Build Tools 35.0.0。升版時須重新核對 [Gradle 官方校驗值](https://gradle.org/release-checksums/)。
 - 建置前請重新同步 Gradle。使用本機 AAR 的專案須自行引入相依套件，清單見[發行說明](../RELEASE.md)。
-- `tools/check_integration.py` 使用打包後的 AAR 編譯 Java 和 Kotlin 範例，同時驗證未指定及自訂網路政策的兩個接入專案。兩者皆須保留自己的最低與目標版本。
+- `tools/check_integration.py` 用 SDK 36 直接合併本機 AAR，再用 SDK 33 透過發行 POM 解析相依並編譯 Java 和 Kotlin 範例。兩個接入專案皆須保留自己的最低與目標版本及網路政策。
+- AppCompat 1.7.1、Startup 1.2.0 和 DocumentFile 1.1.0 的相依圖會要求接入專案至少以 SDK 34 編譯。為保留 SDK 33 接入，選用 AppCompat 1.6.1、Startup 1.1.1 和 DocumentFile 1.0.1。升版時需重新執行 AAR 中繼資料檢查。
 - 若建置工具需回退，請一併還原 Wrapper、外掛、版本目錄、兩模組的 Gradle 設定及 CI 環境，再驗證產物。回退不需要變更裝置資料或簽署憑證。
