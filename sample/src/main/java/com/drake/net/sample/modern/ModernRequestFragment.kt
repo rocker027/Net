@@ -99,6 +99,7 @@ private fun RequestDemo(mvvm: DemoMvvmViewModel, mvi: DemoMviViewModel) {
                         DemoScenario.RETRY_AFTER -> "503 要求稍后再试，停止重试"
                         DemoScenario.CALL_TIMEOUT -> "慢速 503，整笔请求限时 650 毫秒"
                         DemoScenario.TOO_LARGE -> "读取 5 字节，单次上限 4 字节"
+                        DemoScenario.SHARED_GET -> "合并 10 个同时读取的 GET"
                     })
                 }
             }

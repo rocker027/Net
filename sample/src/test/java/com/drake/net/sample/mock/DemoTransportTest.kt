@@ -87,6 +87,14 @@ class DemoTransportTest {
         }
     }
 
+    @Test fun sharedDemoCountsRealTerminalEventsWithoutRetainingThePreviousValue() {
+        withDemoRepository { repository ->
+            repeat(2) {
+                assertEquals("10 位读者，1 次请求，本机 API 请求成功", repository.load(DemoScenario.SHARED_GET))
+            }
+        }
+    }
+
     @Test fun theSizeDemoDistinguishesLocalRejectionFromHttpSuccess() {
         withDemoRepository { repository ->
             val result = netResult { repository.load(DemoScenario.TOO_LARGE) }
