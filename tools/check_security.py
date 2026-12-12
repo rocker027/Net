@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -25,9 +26,12 @@ def check_sources():
     check(not any(p == "signed" or p.lower().endswith((".jks", ".keystore", ".p12")) for p in paths),
           "M1 簽署金鑰不進 Git")
     gradle = (ROOT / "sample/build.gradle").read_text()
+    rules = (ROOT / "sample/proguard-rules.pro").read_text()
+    check(valid_optional_tls_rules(rules) and "minifyEnabled = true" in gradle,
+          "保留 Release 縮減，只允許 OkHttp 選用的 TLS 類別例外")
     check(not re.search(r"""(?:storePassword|keyPassword|keyAlias)\s*=?\s*['"]""", gradle)
           and "../signed" not in gradle, "M1 無固定簽署設定")
-    check(not re.search(r"""(?m)^\s*(?:api|implementation|releaseImplementation)\s*[('"]+com\.(?:github\.chuckerteam|squareup\.okhttp3:mockwebserver)""", gradle),
+    check(not re.search(r"""(?m)^\s*(?:api|implementation|releaseImplementation)\s*[(\s]*(?:libs\.okhttp\.mock\b|['"]com\.(?:github\.chuckerteam|squareup\.okhttp3:mockwebserver))""", gradle),
           "M14 Release 不引入 Chucker 或 MockWebServer")
     for source in (ROOT / "sample/src").rglob("*.kt"):
         if "test" in source.parts or "androidTest" in source.parts:
@@ -44,6 +48,23 @@ def check_sources():
           and "isTrustedOrigin(" in (main / "interceptor/GlobalHeaderInterceptor.kt").read_text()
           and "isTrustedOrigin(" in (main / "interceptor/RefreshTokenInterceptor.kt").read_text(),
           "M4 逐跳註冊來源檢查，實際目的地另以 HTTPS 測試驗證")
+
+
+def valid_optional_tls_rules(rules):
+    optional = {
+        "org.bouncycastle.jsse.BCSSLParameters", "org.bouncycastle.jsse.BCSSLSocket",
+        "org.bouncycastle.jsse.provider.BouncyCastleJsseProvider", "org.conscrypt.Conscrypt",
+        "org.conscrypt.Conscrypt$Version", "org.conscrypt.ConscryptHostnameVerifier",
+        "org.openjsse.javax.net.ssl.SSLParameters", "org.openjsse.javax.net.ssl.SSLSocket",
+        "org.openjsse.net.ssl.OpenJSSE",
+    }
+    for line in rules.splitlines():
+        rule = line.partition("#")[0].strip()
+        if rule.startswith(("-ignorewarnings", "-dontshrink", "-dontoptimize")):
+            return False
+        if rule.startswith("-dontwarn") and rule.removeprefix("-dontwarn").strip() not in optional:
+            return False
+    return True
 
 
 def check_manifest(xml, label):
@@ -77,24 +98,51 @@ def check_manifests():
 
 
 def check_wrapper():
-    # Gradle 官方 7.2 二進位發行檔與 Wrapper，升版時一併核對 release-checksums。
+    # Gradle 官方 8.13 二進位發行檔與 Wrapper，升版時一併核對 release-checksums。
     wrapper = ROOT / "gradle/wrapper"
     props = (wrapper / "gradle-wrapper.properties").read_text().splitlines()
     check([p for p in props if p.strip().startswith("distributionUrl")] ==
-          [r"distributionUrl=https\://services.gradle.org/distributions/gradle-7.2-bin.zip"],
+          [r"distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip"],
           "M14 Gradle distribution 官方來源")
     check([p for p in props if p.strip().startswith("distributionSha256Sum")] ==
-          ["distributionSha256Sum=f581709a9c35e9cb92e16f585d2c4bc99b2b1a5f85d2badbd3dc6bff59e1e6dd"],
-          "M14 Gradle 7.2 distribution SHA-256")
+          ["distributionSha256Sum=20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78"],
+          "M14 Gradle 8.13 distribution SHA-256")
     check(hashlib.sha256((wrapper / "gradle-wrapper.jar").read_bytes()).hexdigest() ==
-          "33ad4583fd7ee156f533778736fa1b4940bd83b433934d1cc4e9f608e99a6a89", "M14 Gradle 7.2 wrapper SHA-256")
+          "81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f", "M14 Gradle 8.13 wrapper SHA-256")
+
+
+def aligned_elf64(data):
+    """核對 Android 64 位元 ELF 的每一段 PT_LOAD，包含壓縮在 APK 裡的程式庫。"""
+    if len(data) < 64 or data[:6] != b"\x7fELF\x02\x01":
+        return False
+    start, = struct.unpack_from("<Q", data, 32)
+    stride, count = struct.unpack_from("<HH", data, 54)
+    if start < 64 or stride < 56 or start + stride * count > len(data):
+        return False
+    found = False
+    for index in range(count):
+        kind, offset, address, align = struct.unpack_from("<I4xQQ24xQ", data, start + index * stride)
+        if kind == 1:
+            found = True
+            if align < 16384 or align & (align - 1) or (address - offset) % align:
+                return False
+    return found
 
 
 def check_apks():
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
-    aapt = sdk / "build-tools/30.0.3/aapt2"
+    aapt = sdk / "build-tools/35.0.0/aapt2"
     for variant in ("debug", "release"):
         apk = ROOT / "sample/build/outputs/apk" / variant / "net-sample.apk"
+        check(subprocess.run([aapt.with_name("zipalign"), "-c", "-P", "16", "4", apk]).returncode == 0,
+              variant + " APK 16 KB 封裝對齊")
+        with ZipFile(apk) as archive:
+            native = [path for path in archive.namelist() if re.fullmatch(r"lib/(arm64-v8a|x86_64)/[^/]+\.so", path)]
+            check(all(f"lib/{abi}/libmmkv.so" in archive.namelist()
+                      for abi in ("armeabi-v7a", "arm64-v8a", "x86", "x86_64")),
+                  variant + " 保留 MMKV 的四種 ABI")
+            check(bool(native) and all(aligned_elf64(archive.read(path)) for path in native),
+                  variant + " 64 位元原生程式庫的載入區段均已對齊 16 KB")
 
         def dump(resource):
             return subprocess.check_output([aapt, "dump", "xmltree", "--file", resource, apk], text=True)
@@ -110,6 +158,20 @@ def check_apks():
         else:
             check("networkSecurityConfig" not in manifest and "usesCleartextTraffic" not in manifest
                   and "com.chuckerteam" not in manifest, "M2 M14 Release APK 無明文例外與 Chucker")
+            check("android.permission.POST_NOTIFICATIONS" not in manifest, "Release APK 不索取通知權限")
+            dex = subprocess.check_output([aapt.with_name("dexdump"), apk], text=True, errors="replace")
+            for name, fields in (
+                ("GameModel", {"total", "list"}),
+                ("GameModel$Data", {"id", "img", "name", "label", "price", "initialPrice", "grade", "discount", "endTime"}),
+            ):
+                descriptor = "Lcom/drake/net/sample/model/" + name + ";"
+                body = dex.partition(f"Class descriptor  : '{descriptor}'")[2].partition("Class descriptor")[0]
+                instance = body.partition("Instance fields")[2].partition("Direct methods")[0]
+                check(fields <= set(re.findall(r"name\s*:\s*'([^']+)'", instance)),
+                      "Release APK 保留 " + name + " 反射欄位")
+            check(all(f"Class descriptor  : 'Lokhttp3/internal/platform/{name};'" in dex
+                      for name in ("AndroidPlatform", "Android10Platform")),
+                  "Release APK 保留 Android TLS 實作")
 
 
 if __name__ == "__main__":
@@ -120,8 +182,11 @@ if __name__ == "__main__":
         check_apks()
         with ZipFile(ROOT / "net/build/outputs/aar/net-release.aar") as aar:
             check_manifest(aar.read("AndroidManifest.xml"), "Release AAR")
+            sdk = ET.fromstring(aar.read("AndroidManifest.xml")).find("uses-sdk")
+            check(sdk.get(ANDROID + "minSdkVersion") == "21" and ANDROID + "targetSdkVersion" not in sdk.attrib,
+                  "Release AAR 要求 API 21，目標版本由 App 決定")
             check("res/xml/network_security_config.xml" not in aar.namelist(), "M2 AAR 不含全域網路設定資源")
-        release = ROOT / "sample/build/intermediates/merged_manifest/release/AndroidManifest.xml"
+        release = ROOT / "sample/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
         xml = release.read_text()
         check_manifest(xml, "sample Release")
         check("com.chuckerteam" not in xml, "M14 Release Manifest 移除 Chucker")

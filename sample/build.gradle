@@ -2,9 +2,11 @@ apply plugin: "com.android.application"
 apply plugin: "kotlin-android"
 apply plugin: "kotlin-kapt"
 apply plugin: 'kotlinx-serialization'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
-    compileSdkVersion 33
+    namespace = "com.drake.net.sample"
+    compileSdk = 36
     def signingValues = ["STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"].collectEntries { name ->
         [(name): System.getenv("NET_SAMPLE_" + name)]
     }
@@ -15,53 +17,51 @@ android {
         }
         signingConfigs {
             externalRelease {
-                storeFile rootProject.file(signingValues.STORE_FILE)
-                storePassword signingValues.STORE_PASSWORD
-                keyAlias signingValues.KEY_ALIAS
-                keyPassword signingValues.KEY_PASSWORD
+                storeFile = rootProject.file(signingValues.STORE_FILE)
+                storePassword = signingValues.STORE_PASSWORD
+                keyAlias = signingValues.KEY_ALIAS
+                keyPassword = signingValues.KEY_PASSWORD
             }
         }
     }
     defaultConfig {
-        applicationId "com.drake.net.sample"
-        minSdkVersion 21
-        targetSdkVersion 33
-        versionCode 1
-        multiDexEnabled true
-        versionName "1.0"
+        applicationId = "com.drake.net.sample"
+        minSdk = 21
+        targetSdk = 33
+        versionCode = 1
+        multiDexEnabled = true
+        versionName = "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
         release {
-            if (signRelease) signingConfig signingConfigs.externalRelease
-            minifyEnabled true
+            if (signRelease) signingConfig = signingConfigs.externalRelease
+            minifyEnabled = true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 
-    dataBinding {
-        enabled = true
+    buildFeatures {
+        buildConfig = true
+        dataBinding = true
+        compose = true
+        // 一般布局生成 ViewBinding；<layout> 布局仍由 DataBinding 处理。
+        viewBinding = true
     }
 
-    buildFeatures {
-        compose true
-        // 一般布局生成 ViewBinding；<layout> 布局仍由 DataBinding 处理。
-        viewBinding true
+    lint {
+        // 版本建議仍保留在報告。CI 只接受已核對的相依版本，其餘診斷一律失敗。
+        informational += ["AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable"]
     }
-    composeOptions { kotlinCompilerExtensionVersion '1.4.3' }
 
     testOptions {
         // 快取契約測試使用 Robolectric 執行 Net 的 Android 時鐘與日誌呼叫。
         unitTests.includeAndroidResources = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_1_8
-    }
-
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     applicationVariants.all {
@@ -72,66 +72,83 @@ android {
 
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9
+    }
+}
+
 dependencies {
+    implementation libs.kotlin.runtime
     implementation fileTree(dir: "libs", include: ["*.jar"])
-    testImplementation "junit:junit:4.13.2"
-    testImplementation "org.robolectric:robolectric:4.10.3"
-    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutine_version"
+    testImplementation libs.junit
+    testImplementation libs.robolectric
+    testImplementation libs.coroutines.test
     implementation 'androidx.activity:activity-compose:1.7.2'
-    implementation 'androidx.compose.ui:ui:1.4.3'
-    implementation 'androidx.compose.material:material:1.4.3'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.6.2'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2'
+    implementation libs.compose.ui
+    implementation libs.compose.material
+    implementation libs.lifecycle.compose
+    implementation libs.lifecycle.viewmodel
     androidTestImplementation "androidx.test:runner:1.5.2"
     androidTestImplementation "androidx.test.ext:junit:1.1.5"
     androidTestImplementation "androidx.test.espresso:espresso-core:3.5.1"
-    implementation "androidx.appcompat:appcompat:1.6.1"
+    implementation libs.appcompat
     implementation "androidx.core:core-ktx:1.9.0"
     implementation "androidx.constraintlayout:constraintlayout:2.0.4"
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation "androidx.recyclerview:recyclerview:1.2.0"
-    implementation "com.google.android.material:material:1.3.0"
+    implementation libs.material
     implementation 'androidx.navigation:navigation-fragment-ktx:2.3.5'
     implementation 'androidx.navigation:navigation-ui-ktx:2.3.5'
 
     // ------------------------------网络请求-------------------------------------
     implementation project(path: ":net")
-    implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version" // 协程基础库
-    implementation "com.github.bumptech.glide:glide:4.11.0"
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutine_version"
-    implementation "com.github.liangjingkanji:BRV:$brv_version" // 提供自动分页/缺省页/自动下拉刷新功能
+    implementation libs.okhttp.client
+    implementation libs.coroutines.core // 协程基础库
+    implementation "com.github.bumptech.glide:glide:4.16.0"
+    implementation libs.coroutines.android
+    implementation libs.brv // 提供自动分页/缺省页/自动下拉刷新功能
     debugImplementation "com.github.chuckerteam.chucker:library:3.5.2" // 通知栏监听网络日志
 
 
     // ------------------------------JSON解析-------------------------------------
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.3.2" // JSON序列化库, 首选推荐使用
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.2.0"  // protobuf序列化
+    implementation libs.serialization.json // JSON序列化库, 首选推荐使用
+    implementation libs.serialization.protobuf  // protobuf序列化
     implementation "com.squareup.moshi:moshi-kotlin:1.14.0" // JSON序列化库, 强校验, JSON字段缺失会导致解析异常, 故不推荐
-    implementation "org.jetbrains.kotlin:kotlin-reflect:1.7.10"
+    implementation libs.kotlin.reflect
     implementation 'com.google.code.gson:gson:2.8.6' // JSON序列化库, 会导致kotlin默认值无效, 故不推荐
-    implementation 'com.alibaba:fastjson:1.2.73' // JSON序列化库, 会导致kotlin默认值无效(除非引入kt-reflect), 不推荐
+    implementation libs.fastjson // 使用 Android 版，避免引入伺服器端的服務宣告
 
     // ------------------------------其他库-------------------------------------
     implementation 'com.github.liangjingkanji:StatusBar:2.0.2' // 透明状态栏
     debugImplementation 'com.github.liangjingkanji:debugkit:1.3.0' // 开发调试窗口工具
     implementation "com.github.liangjingkanji:Tooltip:1.2.2" // 吐司工具
     implementation 'com.github.liangjingkanji:Engine:0.0.74'
-    debugImplementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
-    testImplementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
-    testImplementation "com.squareup.okhttp3:okhttp-tls:$okhttp_version"
+    debugImplementation libs.okhttp.mock
+    testImplementation libs.okhttp.mock
+    testImplementation libs.okhttp.tls
     implementation 'com.github.liangjingkanji:Serialize:3.0.1'
+    constraints {
+        implementation(libs.mmkv) {
+            because("Serialize 3.0.1 的 MMKV 未對齊 16 KB 頁面。1.3 LTS 保留 API 21 與 32 位元。")
+        }
+    }
     debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.12'
 }
 
 // 檢查完整依賴圖，包含其他套件間接帶入的偵錯程式。
 tasks.register("verifyReleaseDependencies") {
-    doLast {
-        def graph = configurations.releaseRuntimeClasspath.incoming.resolutionResult
+    def graph = configurations.releaseRuntimeClasspath.incoming.resolutionResult
+    inputs.property("releaseModules", providers.provider {
         if (graph.allDependencies.any { it instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult }) {
             throw new GradleException("Unresolved dependencies in sample Release")
         }
-        def modules = graph.allComponents.collect { it.moduleVersion }.findAll { it != null }
+        graph.allComponents.collect { it.moduleVersion }.findAll { it != null }
+            .collect { [group: it.group, name: it.name] }
+    })
+    doLast {
+        def modules = inputs.properties.releaseModules
         def forbidden = modules.findAll { id ->
             id.group == "com.github.chuckerteam.chucker" ||
                 id.group == "com.squareup.leakcanary" ||

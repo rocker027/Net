@@ -3,6 +3,7 @@ from contextlib import redirect_stdout
 import io
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -54,14 +55,16 @@ sys.exit({code})
                 self.assertIn(f":{module}:lint{variant}", tasks)
                 self.assertIn(f":{module}:test{variant}UnitTest", tasks)
         for task in (":sample:verifyReleaseDependencies", ":sample:assembleRelease",
-                     ":sample:assembleDebug", ":net:assembleRelease", "--warning-mode=fail"):
+                     ":sample:assembleDebug", ":sample:assembleDebugAndroidTest", ":net:assembleDebug",
+                     ":net:assembleRelease", ":net:generatePomFileForReleasePublication",
+                     "--warning-mode=fail", "--rerun-tasks", "--no-build-cache"):
             self.assertIn(task, tasks)
 
     def test_lint_rejects_warnings_errors_and_missing_or_broken_reports(self):
         for name in REPORTS:
             cases = [None, "<issues", "<wrong/>"]
             cases.extend(f'<issues><issue id="Example" severity="{severity}"/></issues>'
-                         for severity in ("Warning", "Error", "Fatal"))
+                         for severity in ("Warning", "Error", "Fatal", "Hint", "Information", "Ignore"))
             for xml in cases:
                 with self.subTest(report=name, xml=xml):
                     old = self.root / name
@@ -71,11 +74,29 @@ sys.exit({code})
                     self.assertNotEqual(0, build.returncode, build.stdout)
                     self.assertIn(name, build.stdout)
 
+    def test_version_hints_only_match_reviewed_pins_and_catalog_locations(self):
+        module = "com.squareup.okhttp3:okhttp"
+        hint = ('<issues><issue id="NewerVersionAvailable" severity="Hint" '
+                f'message="A newer version of {module} than 4.10.0 is available: 5.5.1">'
+                f'<location file="{self.root}/gradle/libs.versions.toml"/></issue></issues>')
+        report = REPORTS[2]
+        result = self.run_build({report: hint})
+        self.assertEqual(0, result.returncode, result.stdout)
+        self.assertIn(module, result.stdout)
+        for invalid in (hint.replace("4.10.0", "3.12.0"), hint.replace("Hint", "Warning"),
+                        hint.replace(module, "example:unexpected"), hint.replace("libs.versions.toml", "other.toml"),
+                        hint.replace("NewerVersionAvailable", "Unrelated"), hint.replace("A newer version of", "Invalid")):
+            with self.subTest(xml=invalid):
+                self.assertNotEqual(0, self.run_build({report: invalid}).returncode)
+        self.assertNotEqual(0, self.run_build({REPORTS[0]: hint}).returncode)
+
     def test_success_exit_does_not_mask_diagnostics(self):
         for stream in ("stdout", "stderr"):
             for message in ("w: file:///Example.kt:1:1 unused parameter",
                             "e: Module was compiled with an incompatible version of Kotlin.",
                             "WARNING:Software Components will not be created automatically",
+                            "[WARN] Incremental annotation processing requested, but support is disabled",
+                            "[ERROR] Kapt failed",
                             "Warning: SDK XML", "Main.java:42: warning: [deprecation] old method",
                             "WARNING: app.jar: R8: Unexpected reference", "D8: warning: missing type",
                             "Missing class org.example.Provider", "Deprecated Gradle features were used"):
@@ -86,6 +107,33 @@ sys.exit({code})
 
     def test_subprocess_failure_is_preserved(self):
         self.assertEqual(7, self.run_build(code=7).returncode)
+
+
+class NativeLibraryTest(unittest.TestCase):
+    def test_r8_does_not_ignore_unrelated_missing_classes_or_turn_off_shrinking(self):
+        self.assertTrue(check_security.valid_optional_tls_rules("-dontwarn org.conscrypt.Conscrypt"))
+        for rule in ("-dontwarn", "-dontwarn **", "-dontwarn org.conscrypt.**", "-ignorewarnings",
+                     "-dontoptimize", "-dontshrink", "-dontwarn com.example.Other"):
+            with self.subTest(rule=rule):
+                self.assertFalse(check_security.valid_optional_tls_rules("  " + rule + " # comment"))
+
+    @staticmethod
+    def elf(*alignments):
+        data = bytearray(64 + len(alignments) * 56)
+        data[:6] = b"\x7fELF\x02\x01"
+        struct.pack_into("<Q", data, 32, 64)
+        struct.pack_into("<HH", data, 54, 56, len(alignments))
+        for i, alignment in enumerate(alignments):
+            struct.pack_into("<I44xQ", data, 64 + 56 * i, 1, alignment)
+        return data
+
+    def test_all_load_segments_require_at_least_sixteen_kib(self):
+        self.assertTrue(check_security.aligned_elf64(self.elf(16384, 65536)))
+        unequal = self.elf(16384)
+        struct.pack_into("<Q", unequal, 64 + 16, 4096)
+        for bad in (self.elf(), self.elf(16384, 4096), self.elf(17000), unequal, self.elf(16384)[:-1], b""):
+            with self.subTest(size=len(bad)):
+                self.assertFalse(check_security.aligned_elf64(bad))
 
 
 class WrapperIntegrityTest(unittest.TestCase):

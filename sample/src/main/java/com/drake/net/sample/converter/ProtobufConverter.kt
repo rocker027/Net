@@ -7,6 +7,7 @@ import com.drake.net.exception.ConvertException
 import com.drake.net.exception.RequestParamsException
 import com.drake.net.exception.ServerResponseException
 import com.drake.net.request.kType
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.serializer
 import okhttp3.Response
@@ -14,6 +15,7 @@ import java.lang.reflect.Type
 
 class ProtobufConverter : NetConverter {
 
+    @OptIn(ExperimentalSerializationApi::class)
     override fun <R> onConvert(succeed: Type, response: Response): R? {
         try {
             return NetConverter.onConvert<R>(succeed, response)

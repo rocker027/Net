@@ -8,19 +8,20 @@ def netPublishArtifact = "Net"
 def netPublishVersion = "3.7.0-compat.2"
 
 android {
-    compileSdkVersion 33
+    namespace = "com.drake.net"
+    compileSdk = 36
     defaultConfig {
-        minSdkVersion 21
-        targetSdkVersion 30
-        versionCode 1
-        versionName netPublishVersion
+        minSdk = 21
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
     }
 
-    kotlinOptions {
-        freeCompilerArgs = ["-Xinline-classes", "-Xallow-result-return-type"]
+    buildFeatures { buildConfig = true }
+    publishing { singleVariant("release") }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     testOptions {
@@ -31,39 +32,47 @@ android {
         unitTests.includeAndroidResources = true
     }
 
-    dokkaHtml {
-        outputDirectory.set(file("$rootDir/docs/api"))
-        suppressInheritedMembers.set(true)
-        moduleName.set("Net")
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9
     }
+}
+
+tasks.named("dokkaHtml") {
+    outputDirectory.set(file("$rootDir/docs/api"))
+    suppressInheritedMembers.set(true)
+    moduleName.set("Net")
 }
 
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.3.1'
-    implementation 'androidx.startup:startup-runtime:1.0.0'
-    implementation 'androidx.documentfile:documentfile:1.0.1'
-    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2"
+    api libs.kotlin.compat
+    implementation libs.appcompat
+    implementation libs.startup
+    implementation libs.documentfile
+    implementation libs.lifecycle.runtime
 
-    compileOnly "com.squareup.okhttp3:okhttp:$okhttp_version"
+    compileOnly libs.okhttp.client
 
-    compileOnly "com.github.liangjingkanji:BRV:$brv_version"
-    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version"
-    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutine_version"
+    compileOnly libs.brv
+    compileOnly libs.coroutines.core
+    compileOnly libs.coroutines.android
 
-    testImplementation "junit:junit:4.13.2"
-    testImplementation "com.squareup.okhttp3:okhttp:$okhttp_version"
-    testImplementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
-    testImplementation "com.squareup.okhttp3:okhttp-tls:$okhttp_version"
-    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version"
-    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutine_version"
-    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutine_version"
-    // 與目前 AGP 7.1 / JDK 11 測試工具鏈相容。
-    testImplementation "org.robolectric:robolectric:4.10.3"
+    testImplementation libs.junit
+    testImplementation libs.okhttp.client
+    testImplementation libs.okhttp.mock
+    testImplementation libs.okhttp.tls
+    testImplementation libs.coroutines.core
+    testImplementation libs.coroutines.android
+    testImplementation libs.coroutines.test
+    testImplementation libs.robolectric
     // BRV 在主程式為 compileOnly；測試直接驗證 StateLayout／PageRefreshLayout 作用域。
-    testImplementation "com.github.liangjingkanji:BRV:$brv_version"
+    testImplementation libs.brv
     // PageRefreshLayout（SmartRefreshLayout）在執行期引用 material 的 AppBarLayout，測試需自行提供。
-    testImplementation "com.google.android.material:material:1.3.0"
+    testImplementation libs.material
 }
 
 afterEvaluate {
