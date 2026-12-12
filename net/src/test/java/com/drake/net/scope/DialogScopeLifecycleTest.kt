@@ -7,7 +7,11 @@
 package com.drake.net.scope
 
 import android.app.Dialog
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
+import com.drake.net.R
+import com.drake.net.interfaces.NetDialogFactory
 import com.drake.net.utils.scopeDialog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,6 +44,23 @@ class DialogScopeLifecycleTest {
 
     private val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
     private val activity = controller.get()
+
+    @Test
+    fun defaultDialogShowsAnIndeterminateSpinnerAndCancellableMessage() {
+        val dialog = NetDialogFactory.DEFAULT.onCreate(activity)
+        var cancelled = false
+        dialog.setOnCancelListener { cancelled = true }
+        dialog.show()
+        idleMainLooper()
+        val label = requireNotNull(dialog.findViewById<TextView>(android.R.id.message))
+        val spinner = requireNotNull(dialog.findViewById<ProgressBar>(android.R.id.progress))
+        assertEquals(activity.getString(R.string.net_dialog_msg), label.text)
+        assertTrue(spinner.isIndeterminate)
+        dialog.cancel()
+        idleMainLooper()
+        assertTrue(cancelled)
+        assertFalse(dialog.isShowing)
+    }
 
     @Test
     fun runningDialogScopeIsCancelledWhenActivityIsDestroyed() {

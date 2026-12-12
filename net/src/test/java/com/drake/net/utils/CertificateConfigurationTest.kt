@@ -31,6 +31,8 @@ class CertificateConfigurationTest {
         val configured = certificate("fixture-ca.pem")
 
         assertTrue(input.closed)
+        // 這裡刻意以舊版入口作對照，避免重用該全域實例。
+        @Suppress("DEPRECATION")
         assertNotSame(Https.UnSafeTrustManager, trustManager)
         trustManager.checkServerTrusted(arrayOf(configured), "RSA")
         assertTrue(trustManager.acceptedIssuers.any { it == configured })
@@ -89,7 +91,7 @@ class CertificateConfigurationTest {
     fun legacyEntryAndNullManagerUsePlatformChecks() {
         val baseline = OkHttpClient()
         val clients = listOf(
-            OkHttpClient.Builder().trustSSLCertificate().build(),
+            @Suppress("DEPRECATION") OkHttpClient.Builder().trustSSLCertificate().build(),
             OkHttpClient.Builder().setSSLCertificate(trustManager = null).build()
         )
         for (client in clients) {

@@ -18,6 +18,17 @@ import java.util.concurrent.CancellationException
 
 class NetErrorKindTest {
 
+    @Test fun urlErrorsDoNotRenderANullMessageAsText() {
+        val missing = URLParseException()
+        assertEquals("", missing.localizedMessage)
+        missing.occurred = " at read()"
+        assertEquals(" at read()", missing.localizedMessage)
+        val detailed = URLParseException("bad URL")
+        assertEquals("bad URL", detailed.localizedMessage)
+        detailed.occurred = missing.occurred
+        assertEquals("bad URL at read()", detailed.localizedMessage)
+    }
+
     private val dummyRequest: Request = Request.Builder().url("https://example.com/").build()
 
     private fun response(code: Int = 200): Response {

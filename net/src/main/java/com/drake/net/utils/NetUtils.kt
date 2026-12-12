@@ -47,6 +47,8 @@ fun Context.isNetworking(): Boolean {
             else -> false
         }
     } else {
+        // API 21–22 尚無 activeNetwork，只能從 activeNetworkInfo 判斷目前的預設網路。
+        @Suppress("DEPRECATION")
         connectivityManager.activeNetworkInfo?.isConnected == true
     }
 }

@@ -25,7 +25,7 @@
 package com.drake.net.interfaces
 
 import android.app.Dialog
-import android.app.ProgressDialog
+import android.view.Window
 import androidx.fragment.app.FragmentActivity
 import com.drake.net.R
 
@@ -39,10 +39,9 @@ fun interface NetDialogFactory {
     fun onCreate(activity: FragmentActivity): Dialog
 
     companion object DEFAULT : NetDialogFactory {
-        override fun onCreate(activity: FragmentActivity): Dialog {
-            val progress = ProgressDialog(activity)
-            progress.setMessage(activity.getString(R.string.net_dialog_msg))
-            return progress
+        override fun onCreate(activity: FragmentActivity): Dialog = Dialog(activity).apply {
+            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            setContentView(R.layout.net_dialog_progress)
         }
     }
 }

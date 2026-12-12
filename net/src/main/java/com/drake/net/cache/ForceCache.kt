@@ -39,7 +39,8 @@ import okhttp3.Response
  */
 class ForceCache internal constructor() {
 
-    fun get(request: Request): Response? = null
+    // 保留舊版具名引數，停用強制快取後不再讀取請求。
+    fun get(@Suppress("UNUSED_PARAMETER") request: Request): Response? = null
 
     fun put(response: Response): Response = response
 

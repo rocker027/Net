@@ -18,6 +18,23 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class DynamicProgressTest {
     private val listeners = ConcurrentLinkedQueue<ProgressListener>()
 
+    @Test fun removingNullOrAMissingListenerDoesNotInvalidateOtherRegistrations() {
+        val queue = NetTag.UploadListeners()
+        val listener = object : ProgressListener() {
+            override fun onProgress(p: Progress) = Unit
+        }
+        assertFalse(queue.remove(listener))
+        queue.add(listener)
+        val active = queue.registration(listener)
+        // Java 的 Queue.remove(Object) 允許傳入 null。
+        assertEquals(false, queue.javaClass.getMethod("remove", Any::class.java).invoke(queue, null))
+        assertSame(active, queue.registration(listener))
+        assertSame(listener, active.get())
+        queue.clear()
+        assertNull(active.get())
+        assertTrue(queue.isEmpty())
+    }
+
     @Test fun lateListenerSeesTransferTotal() {
         val body = ByteArray(16384).toResponseBody().toNetResponseBody(listeners)
         val received = mutableListOf<Progress>()

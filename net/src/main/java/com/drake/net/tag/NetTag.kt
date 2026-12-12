@@ -44,8 +44,8 @@ sealed class NetTag {
         }
 
         @Synchronized
-        override fun remove(element: ProgressListener): Boolean {
-            if (!super.remove(element)) return false
+        override fun remove(element: ProgressListener?): Boolean {
+            if (element == null || !super.remove(element)) return false
             registrations.removeAll {
                 if (it.get() === element) it.clear()
                 it.get() == null

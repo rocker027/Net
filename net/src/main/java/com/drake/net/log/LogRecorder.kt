@@ -49,8 +49,8 @@ object LogRecorder {
         id: String,
         url: String,
         method: String,
-        headers: Map<String, List<String>>,
-        body: String?
+        @Suppress("UNUSED_PARAMETER") headers: Map<String, List<String>>,
+        @Suppress("UNUSED_PARAMETER") body: String?
     ) {
         if (!enabled) return
         log(id, MessageType.REQUEST_METHOD, method.takeIf { it in methods } ?: "OTHER")
@@ -67,8 +67,8 @@ object LogRecorder {
         id: String,
         requestMillis: Long,
         code: Int,
-        headers: Map<String, List<String>>,
-        body: String?
+        @Suppress("UNUSED_PARAMETER") headers: Map<String, List<String>>,
+        @Suppress("UNUSED_PARAMETER") body: String?
     ) {
         if (enabled) finish(id, requestMillis, code)
     }
@@ -78,8 +78,8 @@ object LogRecorder {
         id: String,
         requestMillis: Long,
         code: Int?,
-        response: String?,
-        error: String?
+        @Suppress("UNUSED_PARAMETER") response: String?,
+        @Suppress("UNUSED_PARAMETER") error: String?
     ) {
         if (!enabled) return
         log(id, MessageType.RESPONSE_ERROR, "Request failed")
