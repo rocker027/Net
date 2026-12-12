@@ -44,6 +44,8 @@ class NetResponseBody(
     internal var ownerCall: Call? = null
 
     private val completed = AtomicBoolean(false)
+    internal var readByteCount = 0L
+        private set
     private val progress = Progress()
     private val bufferedSource by lazy { body.source().toProgress().buffer() }
     private val contentLength by lazy { body.contentLength() }
@@ -72,8 +74,6 @@ class NetResponseBody(
     }
 
     private fun Source.toProgress() = object : ForwardingSource(this) {
-        private var readByteCount: Long = 0
-
         override fun close() {
             try {
                 super.close()

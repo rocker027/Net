@@ -26,6 +26,7 @@ package com.drake.net.interceptor
 
 import androidx.annotation.IntRange
 import com.drake.net.body.canReplay
+import com.drake.net.diagnostics.NetTrace
 import com.drake.net.okhttp.closeQuietly
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -53,6 +54,7 @@ class RetryInterceptor(@IntRange(from = 1) var retryCount: Int = 3) : Intercepto
             }
             retryCount++
             response.closeQuietly()
+            request.tag(NetTrace::class.java)?.attempt(response.code)
             response = chain.proceed(request)
         }
         return response

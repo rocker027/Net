@@ -29,11 +29,11 @@ import com.drake.net.NetConfig
 import com.drake.net.cache.CacheMode
 import com.drake.net.convert.NetConverter
 import com.drake.net.exception.URLParseException
-import com.drake.net.internal.executeCancellable
+import com.drake.net.diagnostics.NetEventListener
+import com.drake.net.internal.NetCall
 import com.drake.net.interfaces.ProgressListener
 import com.drake.net.okhttp.toNetOkhttp
 import com.drake.net.okhttp.NetRequestBuilder
-import com.drake.net.reflect.typeTokenOf
 import com.drake.net.response.convert
 import com.drake.net.tag.NetTag
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -85,6 +85,9 @@ abstract class BaseRequest {
 
     /** 当前请求的数据转换器 */
     open var converter: NetConverter = NetConfig.converter
+
+    /** 設為 null 可針對本次請求關閉全域診斷。 */
+    var diagnostics: NetEventListener? = NetConfig.diagnostics
 
     /** 请求的方法 */
     open var method = Method.GET
@@ -569,13 +572,7 @@ abstract class BaseRequest {
      * 或在协程内改用 [awaitExecute]。
      */
     @OptIn(ExperimentalStdlibApi::class)
-    inline fun <reified R> execute(): R {
-        NetConfig.requestInterceptor?.interceptor(this)
-        setKType<R>()
-        val request = buildRequest()
-        val newCall = okHttpClient.newCall(request)
-        return newCall.execute().convert()
-    }
+    inline fun <reified R> execute(): R = NetCall(this, typeOf<R>()).execute { it.convert<R>() }
 
     /**
      * 执行同步请求
@@ -586,12 +583,7 @@ abstract class BaseRequest {
      *
      * @param type 如果存在泛型嵌套要求使用[typeTokenOf]获取, 否则泛型会被擦除导致无法解析
      */
-    fun <R> execute(type: Type): R {
-        NetConfig.requestInterceptor?.interceptor(this)
-        val request = buildRequest()
-        val newCall = okHttpClient.newCall(request)
-        return newCall.execute().convert(type)
-    }
+    fun <R> execute(type: Type): R = NetCall(this).execute { it.convert<R>(type) }
 
     /**
      * 执行同步请求
@@ -602,12 +594,9 @@ abstract class BaseRequest {
      * @return 一个包含请求成功和错误的Result
      */
     inline fun <reified R> toResult(): Result<R> {
-        NetConfig.requestInterceptor?.interceptor(this)
-        setKType<R>()
-        val request = buildRequest()
-        val newCall = okHttpClient.newCall(request)
+        val newCall = NetCall(this, typeOf<R>())
         return try {
-            val value = newCall.execute().convert<R>()
+            val value = newCall.execute { it.convert<R>() }
             Result.success(value)
         } catch (e: Exception) {
             Result.failure(e)
@@ -619,34 +608,19 @@ abstract class BaseRequest {
      * [com.drake.net.Get] 等异步 API 内部使用本方法。
      */
     @OptIn(ExperimentalStdlibApi::class)
-    suspend inline fun <reified R> awaitExecute(): R {
-        NetConfig.requestInterceptor?.interceptor(this)
-        setKType<R>()
-        val request = buildRequest()
-        return okHttpClient.newCall(request).executeCancellable { it.convert<R>() }
-    }
+    suspend inline fun <reified R> awaitExecute(): R = NetCall(this, typeOf<R>()).await { it.convert<R>() }
 
     /**
      * 在协程中执行请求（Java / Type Token），呼叫端协程取消时立即 [Call.cancel]（涵蓋等待回應與讀取 body）。
      */
-    suspend fun <R> awaitExecute(type: Type): R {
-        NetConfig.requestInterceptor?.interceptor(this)
-        val request = buildRequest()
-        return okHttpClient.newCall(request).executeCancellable { it.convert<R>(type) }
-    }
+    suspend fun <R> awaitExecute(type: Type): R = NetCall(this).await { it.convert<R>(type) }
     //</editor-fold>
 
     //<editor-fold desc="EnqueueRequest">
     /**
      * 队列请求. 支持OkHttp的Callback函数组件
      */
-    fun enqueue(block: Callback): Call {
-        NetConfig.requestInterceptor?.interceptor(this)
-        val request = buildRequest()
-        val newCall = okHttpClient.newCall(request)
-        newCall.enqueue(block)
-        return newCall
-    }
+    fun enqueue(block: Callback): Call = NetCall(this).enqueue(block)
     //</editor-fold>
 }
 

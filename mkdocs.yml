@@ -79,6 +79,7 @@ nav:
   - 同步请求: sync-request.md
   - 请求参数: request.md
   - 全局配置: config.md
+  - 請求診斷: diagnostics.md
   - 请求结果:
       - 转换器: converter.md
       - 自定义转换器: converter-customize.md

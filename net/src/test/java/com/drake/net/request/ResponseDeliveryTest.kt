@@ -1,6 +1,9 @@
 package com.drake.net.request
 
 import com.drake.net.Net
+import com.drake.net.diagnostics.NetEvent
+import com.drake.net.diagnostics.NetEventListener
+import com.drake.net.exception.NetErrorKind
 import com.drake.net.netGet
 import com.drake.net.okhttp.toNetOkhttp
 import com.drake.net.transform.transform
@@ -155,7 +158,12 @@ class ResponseDeliveryTest {
         val group = Any()
         val raw = TrackedBody()
         val client = trackedClient(raw)
-        val configure: UrlRequest.() -> Unit = { okHttpClient = client; setGroup(group) }
+        val events = mutableListOf<NetEvent>()
+        val configure: UrlRequest.() -> Unit = {
+            okHttpClient = client
+            setGroup(group)
+            diagnostics = NetEventListener { events.add(it) }
+        }
         val task = scope.async {
             val url = "https://example.test/pending"
             if (streaming) fetch(url, configure).use { it.body?.string() }
@@ -165,11 +173,16 @@ class ResponseDeliveryTest {
             caller.next().run()
             // IO 已完成，呼叫端尚未接手回應。在這個確切時點取消。
             val resume = caller.next()
+            assertTrue(events.none { it is NetEvent.Finished })
             assertEquals(if (streaming) 0 else 1, raw.closes.get())
             if (cancelPending) task.cancel()
             resume.run()
             assertTrue(task.isCompleted)
             assertEquals(cancelPending, task.isCancelled)
+            assertEquals(
+                if (cancelPending) NetErrorKind.CANCELLATION else null,
+                events.filterIsInstance<NetEvent.Finished>().single().error
+            )
             if (!cancelPending) assertEquals("ok", runBlocking { task.await() })
             assertEquals(1, raw.closes.get())
             assertTrue(Net.getRequestByGroup(group).isEmpty())

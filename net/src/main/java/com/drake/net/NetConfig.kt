@@ -28,6 +28,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import com.drake.net.cache.ForceCache
 import com.drake.net.convert.NetConverter
+import com.drake.net.diagnostics.NetEventListener
 import com.drake.net.error.NetErrorDispatcher
 import com.drake.net.interceptor.RequestInterceptor
 import com.drake.net.interfaces.NetDialogFactory
@@ -80,6 +81,10 @@ object NetConfig {
 
     /** 响应数据转换器 */
     var converter: NetConverter = NetConverter
+
+    /** 新請求採用的非阻塞診斷監聽器，預設不啟用。 */
+    @Volatile
+    var diagnostics: NetEventListener? = null
 
     /** 错误处理器 */
     var errorHandler: NetErrorHandler = NetErrorHandler

@@ -73,14 +73,8 @@ internal suspend fun <R> Call.executeCancellable(convert: (Response) -> R): R {
             try {
                 convert(execute()).also { pending = it as? Response }
             } catch (e: Throwable) {
-                if (e !is CancellationException && (!isActive || isCanceled())) {
-                    // OkHttp 到達 callTimeout 也會取消 Call。只有仍在等待結果的協程可收到逾時。
-                    if (isActive && expiredDuringIo(started, e)) {
-                        throw NetSocketTimeoutException(request(), "Call timeout", e)
-                    }
-                    throw CancellationException("Call canceled", e)
-                }
-                throw e
+                if (!isActive && e !is CancellationException) throw CancellationException("Call canceled", e)
+                throw deliveryFailure(started, e)
             } finally {
                 finished.set(true)
                 watcher.cancel()
@@ -92,10 +86,14 @@ internal suspend fun <R> Call.executeCancellable(convert: (Response) -> R): R {
     }
 }
 
-private fun Call.expiredDuringIo(started: Long, failure: Throwable): Boolean {
+/** OkHttp 到達 callTimeout 也會取消 Call，仍在等待結果的呼叫端應能區分逾時與主動取消。 */
+internal fun Call.deliveryFailure(started: Long, failure: Throwable): Throwable {
+    if (failure is CancellationException || failure is NetSocketTimeoutException || !isCanceled()) return failure
     val limit = timeout()
     val now = System.nanoTime()
     val expired = (limit.timeoutNanos() > 0 && now - started >= limit.timeoutNanos()) ||
         (limit.hasDeadline() && now - limit.deadlineNanoTime() >= 0)
-    return expired && failure.causes().any { it is InterruptedIOException }
+    return if (expired && failure.causes().any { it is InterruptedIOException }) {
+        NetSocketTimeoutException(request(), "Call timeout", failure)
+    } else CancellationException("Call canceled", failure)
 }

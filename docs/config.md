@@ -33,6 +33,7 @@
 | 可配置选项 | 描述 |
 |-|-|
 | setDebug | 例外日誌預設關閉。開啟後僅記錄例外類別和位置 |
+| NetConfig.diagnostics | 選用的[請求診斷](diagnostics.md)，可分辨重試、來源、耗時和交付結果 |
 | setSSLCertificate | 配置Https证书 |
 | trustSSLCertificate | 已棄用，恢復平台信任與主機名稱驗證。詳見 [HTTPS](https.md) |
 | setConverter | [转换器](converter-customize.md), 将请求结果转为任何类型 |

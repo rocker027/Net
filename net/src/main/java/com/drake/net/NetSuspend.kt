@@ -6,11 +6,14 @@
 
 package com.drake.net
 
+import com.drake.net.internal.NetCall
+import com.drake.net.response.convert
 import com.drake.net.request.BaseRequest
 import com.drake.net.request.BodyRequest
 import com.drake.net.request.UrlRequest
 import com.drake.net.request.awaitOnIo
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlin.reflect.typeOf
 
 /**
  * 在 IO dispatcher 準備並執行 GET 請求，直接回傳結果或拋出例外。
@@ -105,9 +108,10 @@ suspend inline fun <reified T> netPatch(
 internal suspend inline fun <reified T, R : BaseRequest> awaitNetRequest(
     noinline create: () -> R,
     noinline block: (R.() -> Unit)?
-): T = awaitOnIo {
-    create().apply {
+): T = awaitOnIo({ it.convert<T>() }) {
+    val request = create().apply {
         setGroup(coroutineContext[CoroutineExceptionHandler])
         block?.invoke(this)
-    }.awaitExecute<T>()
+    }
+    NetCall(request, typeOf<T>())
 }
