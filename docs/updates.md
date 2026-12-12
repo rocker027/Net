@@ -265,11 +265,11 @@
 
 ## 3.0.4
 - 添加MediaConst表示常用MediaType
-- OkHttpBuilder添加`setErrorHandler`取代onError/onStateError: [全局错误处理](error-handle.md)
+- OkHttpBuilder添加`setErrorHandler`取代onError/onStateError: [全局错误处理](error-global.md)
 - 提供兼容Android4.4(API level 19)的版本: [Net-okhttp3](https://github.com/liangjingkanji/Net-okhttp3)
 
 ## 3.0.3
-- 添加`onResult`函数来执行队列请求: [队列请求](callback.md#onresult)
+- 添加`onResult`函数来执行队列请求: [队列请求](callback.md)
 - 添加`toResult`函数来执行同步请求: [同步请求](sync-request.md)
 - 请求体日志支持JSON/文本类型
 - LogRecordInterceptor暴露`requestString/responseString`实现函数用于继承实现自定义需求

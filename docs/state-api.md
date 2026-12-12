@@ -65,7 +65,7 @@ when (result) {
 
 ## MVVM 與 MVI
 
-可編譯範例位於 [DemoViewModels.kt](../sample/src/main/java/com/drake/net/sample/modern/DemoViewModels.kt)，從 sample 側邊選單的 **MVVM / MVI Compose** 進入。
+從 sample 側邊選單的 **MVVM / MVI Compose** 進入。兩個分頁都能操作[弱網與重試](config.md)、[回應上限](converter.md)和[並行 GET 合併](repeat-request.md)。ViewModel 位於 `sample/src/main/java/com/drake/net/sample/modern/DemoViewModels.kt`。
 
 - MVVM：`load()` 用 `viewModelScope` 啟動 `netResult`，更新唯讀 `StateFlow`，失敗時明確呼叫 dispatcher。
 - MVI：`accept(Load)` 啟動 `netFlow`，將狀態轉成 `DemoUiState`，一次性完成提示由有界 Channel 交給唯一 collector。
@@ -81,7 +81,7 @@ import androidx.compose.runtime.getValue
 val state by viewModel.state.collectAsStateWithLifecycle()
 ```
 
-事件收集使用 `LaunchedEffect` 與 `repeatOnLifecycle(STARTED)`；Fragment 內的 ComposeView 使用 `DisposeOnViewTreeLifecycleDestroyed`。完整接線見 [ModernRequestFragment.kt](../sample/src/main/java/com/drake/net/sample/modern/ModernRequestFragment.kt)。Compose 相關依賴只加入 sample，消費端自行加入 `lifecycle-runtime-compose`。
+同目錄的 `ModernRequestFragment.kt` 使用 `LaunchedEffect` 與 `repeatOnLifecycle(STARTED)` 收集事件。Fragment 內的 ComposeView 使用 `DisposeOnViewTreeLifecycleDestroyed`。Compose 相關依賴只加入 sample，消費端自行加入 `lifecycle-runtime-compose`。
 
 ### Compose 注意事項
 
@@ -150,6 +150,6 @@ val request = netFlow(errorDispatcher = NetConfig.errorDispatcher) {
 
 可先把 Repository 中的 `coroutineScope { Get<T>(...).await() }` 換成 `netGet<T>(...)`，再由 ViewModel 選擇 `netResult` 或 `netFlow`。既有 Scope 不需一次遷移，也不需更換 JSON 協定。新增 API 來自目前原始碼；倉庫內舊 dist／已發布 AAR 不會自動包含它，請重新建置後再接入。
 
-契約測試位於 `net/src/test/.../result`、`error`、`request/SuspendRequestTest.kt`，使用本機 socket 與受控 coroutine。sample 有 fake Repository 的 ViewModel 回歸。這些證據不代表裝置／E2E 或正式服務已驗。
+契約測試位於 `net/src/test/.../result`、`error`、`request/SuspendRequestTest.kt`，使用本機 socket 與受控 coroutine。sample 除了 ViewModel 測試，另有 `ModernScenarioTest` 透過 Robolectric 點選 Compose 按鈕、切換 MVVM 與 MVI，並驗證 ViewBinding 和 DataBinding 畫面的失敗與恢復。這些本機測試沒有操作實體裝置或正式服務。
 
 設計依據：[Android Data layer](https://developer.android.com/topic/architecture/data-layer#expose-apis)、[UI state production](https://developer.android.com/topic/architecture/ui-layer/state-production)、[UI events](https://developer.android.com/topic/architecture/ui-layer/events)、[Kotlin Flow catch](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/catch.html)、[SharedFlow](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-shared-flow/)。
