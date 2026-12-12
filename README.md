@@ -102,7 +102,7 @@ result.dispatchError { error -> error.httpCode == 404 }
 
 ## 安装
 
-本 fork 最低支援 Android 5.0（API 21），宣告依賴為 OkHttp 4.10.0、Coroutines 1.6.1；本機單元測試的 Coroutines 因既有 Lifecycle 依賴解析為 1.6.4。以下 `3.7.0-compat.2` 座標供**本機 Maven 發布**使用，不表示遠端已有對應 Tag 或 JitPack 成品。若要使用目前 checkout 的修正，請先重新建置並發布至本機：
+本 fork 最低支援 Android 5.0（API 21），依賴為 OkHttp 4.10.0 和 Coroutines 1.6.4。從原始碼建置請使用 JDK 17 和 Android SDK 36，詳見[建置與驗證](docs/RELEASE.md#ci)。以下 `3.7.0-compat.2` 座標供**本機 Maven 發布**使用，不表示遠端已有對應 Tag 或 JitPack 成品。若要使用目前 checkout 的修正，請先重新建置並發布至本機：
 
 ```bash
 ./gradlew :net:assembleRelease :net:publishReleasePublicationToMavenLocal
@@ -113,8 +113,8 @@ result.dispatchError { error -> error.httpCode == 404 }
 ```groovy
 implementation 'com.github.rocker027:Net:3.7.0-compat.2'
 implementation 'com.squareup.okhttp3:okhttp:4.10.0'
-implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.1'
-implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1'
+implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4'
+implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'
 ```
 
 請勿同時引入 `com.github.liangjingkanji:Net`，兩者沿用相同的 `com.drake.net` package。倉庫設定、BRV 選用整合與直接使用 AAR 的依賴請見[發布及本機接入說明](docs/RELEASE.md)。API 19–20 不在本 fork 的支援範圍；[Net-okhttp3](https://github.com/liangjingkanji/Net-okhttp3) 是另一個上游專案。

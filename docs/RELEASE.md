@@ -47,8 +47,8 @@ dependencies {
 
     // Net 對下列依賴為 compileOnly，消費端必須自行提供
     implementation 'com.squareup.okhttp3:okhttp:4.10.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'
     // 若使用 PageRefresh／StateLayout 聯動才需要
     // implementation 'com.github.liangjingkanji:BRV:1.5.2'
 }
@@ -70,24 +70,24 @@ repositories {
 ```gradle
 dependencies {
     implementation files('libs/Net-3.7.0-compat.2.aar')
-    implementation 'androidx.documentfile:documentfile:1.0.1'
-    implementation 'androidx.startup:startup-runtime:1.0.0'
+    implementation 'androidx.documentfile:documentfile:1.1.0'
+    implementation 'androidx.startup:startup-runtime:1.2.0'
     implementation 'com.squareup.okhttp3:okhttp:4.10.0'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1'
-    implementation 'androidx.appcompat:appcompat:1.3.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.6.2'
 }
 ```
 
-## 支援矩陣（首版）
+## 目前原始碼的支援矩陣
 
 | 依賴 | 版本 |
 | --- | --- |
 | OkHttp | 4.10.0（已驗證） |
-| Kotlin | 1.8.10 |
-| Coroutines | 宣告 1.6.1；本輪單元測試解析為 1.6.4（既有 Lifecycle 依賴） |
-| minSdk | 21（目前原始碼基線） |
+| Kotlin | 編譯器 2.1.0、語言版本 1.9、JVM 1.8。Net 的 POM 保留 stdlib-jdk8 1.8.10 |
+| Coroutines | 1.6.4 |
+| minSdk | 21。見 [Android 目標版本決策](adr/0001-library-target-sdk.md) |
 
 OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR 跑過 JVM 單元測試（Robolectric）與 R8 靜態檢查，未在真機與 Release 混淆後執行；本 repo 的宣告及實際單元測試解析版本見上表，不作其他版本的正式承諾。
 
@@ -114,20 +114,28 @@ OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR �
 
 ## CI
 
-`.github/workflows/ci.yml` 在 `master`、`fix/**` 推送、Pull Request 及手動執行時觸發：
+`.github/workflows/ci.yml` 在推送至 `master`、`fix/**`、Pull Request 及手動執行時觸發。Android 建置使用 Ubuntu 24.04、JDK 17、Android SDK 36、Build Tools 35.0.0、Gradle 8.13 和 Android Gradle Plugin 8.13.1。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`。
 
-- 使用 Ubuntu 24.04；以 JDK 17 安裝 Android SDK 33／Build Tools 30.0.3，再切換 JDK 11 執行既有 Gradle 7.2。不要直接用 JDK 17 執行此版本 Gradle。
-- 檢查禁止使用的 OkHttp internal 符號；掃描錯誤會讓流程失敗。
-- 執行 `:net:testDebugUnitTest` 與 `:sample:testDebugUnitTest`，包含 MVVM／MVI ViewModel 回歸測試。
-- 建置 `:net:assembleRelease` 與 `:sample:assembleDebug`；保留 `android-builds` 與 `unit-test-reports` 產物 14 天。這不會發布 Maven 或更新 `dist/`。
-- 使用 Python 3.12 與 `requirements-docs.txt` 固定的主要套件建置文件，產生可下載的 `documentation` 產物，保留 14 天。間接依賴未全部鎖版；文件既有連結警告仍會顯示，目前未啟用 `--strict`。
+1. 執行 `tools/check_security.py` 核對 [Gradle Wrapper 和發行檔的官方雜湊](https://gradle.org/release-checksums/)與安全設定，再用 `tools/test_build_checks.py` 測試警告偵測與失敗條件。
+2. `tools/check_warnings.py` 停用建置快取並強制重跑兩模組的 Debug、Release 單元測試和 Lint。它也會建置 AAR、POM、sample APK 和 Android 測試 APK，並檢查 Release 的完整相依圖。Android 測試 APK 僅編譯。
+3. CI 檢查編譯與縮減輸出，也會移除舊報告並要求四份有效的 Lint XML。即使工具以成功狀態結束，Kotlin metadata 錯誤、Kapt 警告、R8 缺失類別或 Gradle 棄用訊息仍會讓驗收失敗。
+4. 執行隔離的權杖刷新、接入和簽署回歸。流程只上傳 `android-builds` 和 `unit-test-reports` 等待下載，保留 14 天。
+5. 文件工作使用 Python 3.12 與 `requirements-docs.txt`。入口先確認目前安裝的 MkDocs 是鎖定的 1.x 版本，才略過 Material 對 2.0 的移轉公告。實際建置仍使用 `mkdocs build --strict --clean`，文件警告會使流程失敗。文件產物 `documentation` 保留 14 天。
 
-本機可用 JDK 11 執行相同的 Gradle 任務；文件使用獨立虛擬環境：
+### 套件升版提示與縮減規則
+
+sample 將 `AndroidGradlePluginVersion`、`GradleDependency` 和 `NewerVersionAvailable` 顯示為提示。所有提示都會留在 Lint 報告和 CI 記錄。驗收僅接受 `tools/check_warnings.py` 中已核對的套件、現用版本、來源檔和升版訊息。其他提示、警告與錯誤一律失敗。更新套件時要一併重驗相容性並更新清單。
+
+- Net 保留既有 OkHttp 與協程公開簽章。AndroidX、Compose、BRV 和測試工具採用這次通過 API 21 相容檢查的組合。更換 Kotlin、AGP 或 Dokka 時要重新驗證兩種建置變體、發行資訊與外部呼叫端。
+- sample 使用 Fastjson2 的 Android 版本，搭配 MMKV 1.3 LTS 保留 32 位元與 API 21 支援，詳見 [MMKV Android 說明](https://github.com/Tencent/MMKV/wiki/android_setup)。檢查包括兩個 APK 的 16 KB 封裝對齊與 64 位元 ELF 載入區段。
+- sample 使用 Android 系統 TLS。R8 僅對 OkHttp 4.10 選用的 Bouncy Castle JSSE、Conscrypt 與 OpenJSSE 指定九個類別例外。沒有新增 Net 的使用端例外規則。檢查會讀取縮減後的 DEX，核對 Android TLS 實作與 JSON 模型欄位。
+
+本機文件建置使用獨立虛擬環境。
 
 ```bash
 python3.12 -m venv /tmp/net-docs-venv
 /tmp/net-docs-venv/bin/python -m pip install -r requirements-docs.txt
-/tmp/net-docs-venv/bin/python -m mkdocs build --clean --site-dir site
+/tmp/net-docs-venv/bin/python tools/build_docs.py
 ```
 
 ### Fork 的 CI 範圍
@@ -151,16 +159,15 @@ Debug 使用 Android 標準開發金鑰。Release 預設不簽署。需要簽署
 
 舊版曾將簽署資料和範例 API 憑證納入版控。移除追蹤不會清除 Git 歷史。發布前請由憑證持有人確認共用範圍，依發行平台規則安排輪替，不要再次使用已暴露的憑證。
 
-在沒有設定簽署環境變數的乾淨環境，使用 JDK 11、Android SDK 33 及 Build Tools 30.0.3 驗證。
+在沒有設定簽署環境變數的乾淨環境執行下列檢查，請使用上方 CI 的工具版本。
 
 ```sh
 python3 tools/check_security.py
-./gradlew :net:testDebugUnitTest :sample:testDebugUnitTest :sample:testReleaseUnitTest
+python3 tools/test_build_checks.py
+python3 tools/check_warnings.py
 python3 sample/regression/refresh-token/run.py
-./gradlew :net:lintDebug :net:lintRelease :sample:lintDebug :sample:lintRelease :sample:verifyReleaseDependencies
-./gradlew :net:assembleRelease :sample:assembleDebug :sample:assembleRelease
 python3 tools/check_security.py --artifacts
 python3 tools/check_integration.py
 ```
 
-最後一項檢查在暫存目錄內驗證 AAR 合併、未簽署與部分設定，以及完整的臨時測試簽章。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`，並完成前述建置以準備離線依賴。
+最後一項檢查會以臨時專案編譯 Kotlin 與 Java 使用端，驗證 AAR 合併、直接與間接引入偵錯套件的拒絕行為，以及未簽署、部分設定與合成測試簽章。請先完成前述建置，準備離線依賴。流程不會安裝或啟動 App。

@@ -20,11 +20,11 @@
 
 | 元件 | 版本 | 說明 |
 | --- | --- | --- |
-| OkHttp | **4.10.0** | `build.gradle` `okhttp_version`；compileOnly |
-| Coroutines | 1.6.1（宣告） | 本輪單元測試因既有 Lifecycle 依賴解析為 1.6.4 |
-| Kotlin | 1.8.10 | |
-| AGP | 7.1.3 | |
-| compileSdk | **33** | net 與 sample 一致；符合既有 Lifecycle 2.6.2 等依賴的 AAR metadata 要求 |
+| OkHttp | **4.10.0** | `gradle/libs.versions.toml` 的 `okhttp`，Net 使用 compileOnly |
+| Coroutines | 1.6.4 | 函式庫編譯、測試和使用端範例採相同版本 |
+| Kotlin | 2.1.0 | 語言版本 1.9、JVM 1.8。AAR 的 POM 維持 stdlib-jdk8 1.8.10 |
+| 建置工具 | AGP 8.13.1、Gradle 8.13 | JDK 17、Build Tools 35.0.0 |
+| compileSdk | **36** | net 與 sample 一致。sample 的 targetSdk 保持 33，接入 App 自訂目標版本 |
 | minSdk | **21** | 對齊 OkHttp 4.10.0 的 Android 5.0 最低要求；API 19–20 不在支援範圍 |
 
 **OkHttp 5.x（含 5.3.2／Issue #266）**：列為對照風險線，首版**不**宣稱支援；修掉 internal API 後再單開矩陣驗證。
@@ -115,7 +115,7 @@ dc-ned-android 以 OkHttp 5.3.2、協程 1.10.2 消費 `3.7.0-compat.1` 時發�
 - `execute<Response>()`／回傳 `Response` 時，body 在綁定範圍外讀取，取消不會中止這段讀取。
 - `awaitExecute` 與 `Get` 等是 public inline 函式，消費端需以新 AAR 重新編譯才會帶入取消修正。
 
-**驗證範圍**：本 repo 測試基線仍為 OkHttp 4.10.0、協程 1.6.1（`:net:testDebugUnitTest` 27 項；測試以 `unitTests.returnDefaultValues` 執行，限制見 `net/build.gradle`）。OkHttp 5.3.2、協程 1.10.2 由 dc-ned-android 以重建的 AAR 暫時驗證：相容測試、`.parent` 讀取、Net 作用域內 `withTimeout(300)` 約 306ms 結束、R8 保留全部 Net 的 Release 建置。尚未在真機與 Release 混淆後實際執行。
+**當時的驗證範圍**：本 repo 測試基線為 OkHttp 4.10.0、協程 1.6.1（`:net:testDebugUnitTest` 27 項；測試以 `unitTests.returnDefaultValues` 執行，限制見 `net/build.gradle`）。OkHttp 5.3.2、協程 1.10.2 由 dc-ned-android 以重建的 AAR 暫時驗證：相容測試、`.parent` 讀取、Net 作用域內 `withTimeout(300)` 約 306ms 結束、R8 保留全部 Net 的 Release 建置。尚未在真機與 Release 混淆後實際執行。
 
 ## MVVM／MVI／Compose API（2026-10-22；目前原始碼）
 

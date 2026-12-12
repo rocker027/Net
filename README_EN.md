@@ -88,7 +88,7 @@ This repository is the `rocker027/Net` compatibility fork. The upstream document
 
 ## Installation
 
-This fork requires Android 5.0 (API 21) or later. The declared dependencies are OkHttp 4.10.0 and Coroutines 1.6.1; local unit tests resolve Coroutines to 1.6.4 through the existing Lifecycle dependency. The `3.7.0-compat.2` coordinates below are for a **local Maven publication**; they do not imply that this tag or a JitPack release is available remotely. Rebuild and publish this checkout locally to consume its current fixes:
+This fork requires Android 5.0 (API 21) or later. The project uses OkHttp 4.10.0 and Coroutines 1.6.4. To build from source, use JDK 17 and Android SDK 36. See the [build checks](docs/RELEASE.md#ci). The `3.7.0-compat.2` coordinates below are for a **local Maven publication**; they do not imply that this tag or a JitPack release is available remotely. Rebuild and publish this checkout locally to consume its current fixes:
 
 ```bash
 ./gradlew :net:assembleRelease :net:publishReleasePublicationToMavenLocal
@@ -99,8 +99,8 @@ Add `mavenLocal()` to the consumer project's repositories, then use:
 ```groovy
 implementation 'com.github.rocker027:Net:3.7.0-compat.2'
 implementation 'com.squareup.okhttp3:okhttp:4.10.0'
-implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.1'
-implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1'
+implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4'
+implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'
 ```
 
 Do not also include `com.github.liangjingkanji:Net`: both artifacts use the `com.drake.net` package. See [release and local AAR instructions](docs/RELEASE.md) for repository setup, optional BRV integration, and direct AAR dependencies. API 19–20 are outside this fork's support baseline; [Net-okhttp3](https://github.com/liangjingkanji/Net-okhttp3) is a separate upstream project.

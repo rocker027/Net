@@ -122,5 +122,9 @@ nav:
   - 轮询器/倒计时: interval.md
   - 社区讨论: https://github.com/liangjingkanji/Net/discussions
   - 常见问题: issues.md
+  - 維護與發行:
+      - 接入指南: INTEGRATION.md
+      - 建置與發行: RELEASE.md
+      - Android 目標版本: adr/0001-library-target-sdk.md
   - 更新日志: updates.md
   - 3.x文档: api/index.html
