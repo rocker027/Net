@@ -56,7 +56,7 @@ jobs:
           echo "OK: no OkHttp internal API in production sources"
       - name: Unit tests
         run: |
-          ./gradlew --no-daemon :net:testDebugUnitTest :sample:testDebugUnitTest :sample:testReleaseUnitTest --stacktrace
+          ./gradlew --no-daemon :net:testDebugUnitTest :net:testReleaseUnitTest :sample:testDebugUnitTest :sample:testReleaseUnitTest --stacktrace
           python3 sample/regression/refresh-token/run.py
       - name: Android Lint and Release dependency checks
         run: ./gradlew --no-daemon :net:lintDebug :net:lintRelease :sample:lintDebug :sample:lintRelease :sample:verifyReleaseDependencies --stacktrace

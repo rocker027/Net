@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""離線驗證 AAR 合併與 sample 簽署。先建置 Release AAR 和未簽署的 sample APK。"""
+"""離線驗證 AAR 合併、Kotlin 與 Java 呼叫及 sample 簽署。先建置 Release AAR 和未簽署的 sample APK。"""
 import hashlib
 import os
 from pathlib import Path
@@ -55,6 +55,26 @@ dependencies { implementation files('../net-release.aar') }
 """)
 
 
+def add_consumer_sources(client):
+    # 本機 AAR 沒有 Maven 相依資料，補上 Net 的 lifecycle 及呼叫方提供的相依。
+    shutil.copytree(ROOT / "tools/consumer", client / "src/main/java")
+    with (client / "build.gradle").open("a") as build:
+        build.write("""apply plugin: 'kotlin-android'
+android {
+    kotlinOptions { jvmTarget = "1.8" }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+dependencies {
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2"
+    implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version"
+}
+""")
+
+
 def check_consumer(root, name, policy):
     build = root / name / "build/intermediates"
     xml = ET.parse(build / "merged_manifest/debug/AndroidManifest.xml")
@@ -89,10 +109,14 @@ def main():
         (root / "settings.gradle").write_text("include ':net', ':sample', ':bare', ':custom'\n")
         create_consumer(root, "bare", False)
         create_consumer(root, "custom", True)
+        add_consumer_sources(root / "custom")
         gradle = [ROOT / "gradlew", "--offline", "-p", root]
-        run(*gradle, ":bare:processDebugResources", ":custom:processDebugResources", env=env)
+        run(*gradle, ":bare:processDebugResources", ":custom:compileDebugJavaWithJavac", env=env)
         check_consumer(root, "bare", False)
         check_consumer(root, "custom", True)
+        output = root / "custom/build"
+        for name in ("KotlinConsumerKt", "JavaConsumer"):
+            verify(any(output.rglob(f"example/custom/{name}.class")), name + " 成功使用 Release AAR 編譯")
 
         alias = secrets.token_hex(10)
         partial = run(*gradle, ":sample:assembleRelease", env=dict(env, NET_SAMPLE_KEY_ALIAS=alias),
