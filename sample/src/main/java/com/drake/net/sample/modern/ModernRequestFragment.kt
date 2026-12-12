@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Button
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.MaterialTheme
@@ -73,7 +75,7 @@ private fun RequestDemo(mvvm: DemoMvvmViewModel, mvi: DemoMviViewModel) {
     }
     Scaffold(scaffoldState = scaffold) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TabRow(selectedTabIndex = tab) {
@@ -93,6 +95,9 @@ private fun RequestDemo(mvvm: DemoMvvmViewModel, mvi: DemoMviViewModel) {
                         DemoScenario.SUCCESS -> "请求成功"
                         DemoScenario.HTTP_ERROR -> "HTTP 503（全域错误提示）"
                         DemoScenario.SLOW -> "慢请求（2 秒）"
+                        DemoScenario.RETRY_SUCCESS -> "前两次 503，第三次成功"
+                        DemoScenario.RETRY_AFTER -> "503 要求稍后再试，停止重试"
+                        DemoScenario.CALL_TIMEOUT -> "慢速 503，整笔请求限时 650 毫秒"
                     })
                 }
             }

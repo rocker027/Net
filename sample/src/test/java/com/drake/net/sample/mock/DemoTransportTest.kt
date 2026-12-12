@@ -2,11 +2,16 @@ package com.drake.net.sample.mock
 
 import android.app.Application
 import com.drake.net.NetConfig
+import com.drake.net.exception.NetErrorKind
+import com.drake.net.netResult
 import com.drake.net.okhttp.toNetOkhttp
+import com.drake.net.result.NetResult
 import com.drake.net.sample.BuildConfig
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.modern.DemoScenario
 import com.drake.net.sample.modern.LocalDemoRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import okhttp3.Cache
 import okhttp3.CacheControl
@@ -75,6 +80,26 @@ class DemoTransportTest {
     }
 
     @Test fun repositoryResolvesTheLocalScenarioThroughNet() {
+        withDemoRepository { repository ->
+            assertEquals("本机 API 请求成功", repository.load(DemoScenario.SUCCESS))
+        }
+    }
+
+    @Test fun weakNetworkScriptsArePerCallAndDoNotChangeNormalRequests() {
+        withDemoRepository { repository ->
+            val values = List(2) { async { repository.load(DemoScenario.RETRY_SUCCESS) } }.awaitAll()
+            assertEquals(listOf("第 3 次请求成功", "第 3 次请求成功"), values)
+            val stopped = netResult { repository.load(DemoScenario.RETRY_AFTER) }
+            assertEquals(503, (stopped as NetResult.Failure).error.httpCode)
+            val timeout = netResult { repository.load(DemoScenario.CALL_TIMEOUT) }
+            assertEquals(NetErrorKind.TIMEOUT, (timeout as NetResult.Failure).error.kind)
+            assertEquals("本机 API 请求成功", repository.load(DemoScenario.SUCCESS))
+        }
+    }
+
+    private fun withDemoRepository(
+        test: suspend kotlinx.coroutines.CoroutineScope.(LocalDemoRepository) -> Unit
+    ) {
         val previousHost = NetConfig.host
         val previousClient = NetConfig.okHttpClient
         val builder = OkHttpClient.Builder().toNetOkhttp()
@@ -83,8 +108,7 @@ class DemoTransportTest {
             try {
                 NetConfig.host = Api.HOST
                 NetConfig.okHttpClient = client
-                val repository = LocalDemoRepository()
-                assertEquals("本机 API 请求成功", runBlocking { repository.load(DemoScenario.SUCCESS) })
+                runBlocking { test(LocalDemoRepository()) }
             } finally {
                 NetConfig.host = previousHost
                 NetConfig.okHttpClient = previousClient

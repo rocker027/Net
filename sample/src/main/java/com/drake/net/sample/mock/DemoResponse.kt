@@ -16,7 +16,9 @@ internal data class DemoResponse(
     val status: Int = 200,
     val type: String = "text/plain",
     val delayMillis: Long = 0,
-    val cacheControl: String = "no-store"
+    val cacheControl: String = "no-store",
+    val headersDelayMillis: Long = 0,
+    val retryAfter: String? = null
 )
 
 private val demoOrigin = Api.HOST.toHttpUrl()
@@ -39,11 +41,22 @@ internal fun Context.demoResponse(url: HttpUrl, method: String): DemoResponse {
         Api.USER_INFO -> json(R.raw.user)
         Api.CONFIG -> json(R.raw.config)
         Api.TIME -> DemoResponse(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), delayMillis = 1_000)
-        Api.MODERN -> when (url.queryParameter("scenario")) {
-            DemoScenario.HTTP_ERROR.name -> DemoResponse("本机 API 请求失败", status = 503)
-            DemoScenario.SLOW.name -> DemoResponse("慢请求结果", delayMillis = 2_000)
-            else -> DemoResponse("本机 API 请求成功")
-        }
+        Api.MODERN -> modernResponse(url)
         else -> DemoResponse("Not found", status = 404)
+    }
+}
+
+private fun modernResponse(url: HttpUrl): DemoResponse {
+    val attempt = url.queryParameter("attempt")?.toIntOrNull() ?: 1
+    val busy = DemoResponse("本机 API 请求失败", status = 503)
+    return when (url.queryParameter("scenario")) {
+        DemoScenario.HTTP_ERROR.name -> busy
+        DemoScenario.SLOW.name -> DemoResponse("慢请求结果", delayMillis = 2_000)
+        DemoScenario.RETRY_SUCCESS.name -> if (attempt <= 2) busy.copy(headersDelayMillis = 120)
+            else DemoResponse("第 ${attempt} 次请求成功")
+        DemoScenario.RETRY_AFTER.name -> if (attempt == 1) busy.copy(retryAfter = "2")
+            else DemoResponse("意外重试")
+        DemoScenario.CALL_TIMEOUT.name -> busy.copy(headersDelayMillis = if (attempt == 1) 120 else 1500)
+        else -> DemoResponse("本机 API 请求成功")
     }
 }

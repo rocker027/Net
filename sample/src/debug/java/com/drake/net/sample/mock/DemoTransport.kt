@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 
 /** 開發版在第一次示範請求時綁定本機隨機埠，不對區域網路開放。 */
 internal fun OkHttpClient.Builder.installDemoTransport(context: Context): Closeable {
+    installDemoRetry()
     val server = lazy {
         MockWebServer().apply {
             val service = this
@@ -27,6 +28,8 @@ internal fun OkHttpClient.Builder.installDemoTransport(context: Context): Closea
                     return MockResponse().setResponseCode(demo.status)
                         .setHeader("Content-Type", demo.type)
                         .setHeader("Cache-Control", demo.cacheControl)
+                        .apply { demo.retryAfter?.let { setHeader("Retry-After", it) } }
+                        .setHeadersDelay(demo.headersDelayMillis, TimeUnit.MILLISECONDS)
                         .setBodyDelay(demo.delayMillis, TimeUnit.MILLISECONDS)
                         .setBody(demo.text)
                 }
