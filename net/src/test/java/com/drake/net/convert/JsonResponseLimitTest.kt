@@ -1,9 +1,13 @@
 package com.drake.net.convert
 
+import android.view.View
 import com.drake.net.Net
+import com.drake.net.NetConfig
+import com.drake.net.R
 import com.drake.net.component.Progress
 import com.drake.net.exception.NetErrorKind
 import com.drake.net.exception.ResponseTooLargeException
+import com.drake.net.interfaces.NetErrorHandler
 import com.drake.net.interfaces.ProgressListener
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -12,7 +16,9 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.lang.reflect.Type
 
 @RunWith(RobolectricTestRunner::class)
@@ -69,5 +75,13 @@ class JsonResponseLimitTest {
         assertThrows(ResponseTooLargeException::class.java) { request.execute<String>() }
         assertTrue(received)
         assertEquals(0, parsed)
+    }
+
+    @Test fun legacyStateHandlerShowsLocalRejectionWithoutResponseContent() {
+        NetConfig.app = RuntimeEnvironment.getApplication()
+        server.enqueue(MockResponse().setBody("private response"))
+        val error = assertThrows(ResponseTooLargeException::class.java) { request.execute<String>() }
+        NetErrorHandler.DEFAULT.onStateError(error, View(NetConfig.app))
+        assertEquals(NetConfig.app.getString(R.string.net_response_too_large), ShadowToast.getTextOfLatestToast())
     }
 }
