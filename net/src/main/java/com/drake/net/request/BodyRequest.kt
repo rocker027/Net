@@ -27,9 +27,7 @@
 package com.drake.net.request
 
 import android.net.Uri
-import com.drake.net.NetConfig
 import com.drake.net.interfaces.ProgressListener
-import com.drake.net.tag.NetTag
 import com.drake.net.utils.fileName
 import com.drake.net.utils.toRequestBody
 import okhttp3.*
@@ -201,22 +199,6 @@ open class BodyRequest : BaseRequest() {
             }
         }
 
-        val resolved = resolveUrl()
-        NetConfig.requestUrlValidator?.validate(resolved)
-        okHttpRequest.url(resolved)
-        if (okHttpRequest.tagOf<NetTag.Extras>() == null) {
-            okHttpRequest.tagOf(NetTag.Extras())
-        }
-        if (okHttpRequest.tagOf<NetTag.UploadListeners>() == null) {
-            okHttpRequest.tagOf(NetTag.UploadListeners())
-        }
-        if (okHttpRequest.tagOf<NetTag.DownloadListeners>() == null) {
-            okHttpRequest.tagOf(NetTag.DownloadListeners())
-        }
-        return okHttpRequest
-            .flushNetMeta()
-            .method(method.name, body)
-            .setConverter(converter)
-            .build()
+        return buildWithBody(body)
     }
 }

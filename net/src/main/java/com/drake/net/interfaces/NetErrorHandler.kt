@@ -55,6 +55,7 @@ interface NetErrorHandler {
                 e.message
             )
             is DownloadFileException -> NetConfig.app.getString(R.string.net_download_error)
+            is ResponseTooLargeException -> NetConfig.app.getString(R.string.net_response_too_large)
             is ConvertException -> NetConfig.app.getString(R.string.net_parse_error)
             is RequestParamsException -> NetConfig.app.getString(R.string.net_request_error)
             is ServerResponseException -> NetConfig.app.getString(R.string.net_server_error)
@@ -79,6 +80,7 @@ interface NetErrorHandler {
     fun onStateError(e: Throwable, view: View) {
         if (e is CancellationException || e.cause is CancellationException) return
         when (e) {
+            is ResponseTooLargeException,
             is ConvertException,
             is RequestParamsException,
             is ResponseException,

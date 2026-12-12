@@ -41,4 +41,5 @@ suspend fun readWithoutDiagnostics() = netGet<String>("/status") {
 
 - 時間以毫秒計。總時間包含重試與協程交付。DNS、建立連線、TLS 和送完請求至收到標頭的時間分別累計。連線時間包含 TLS，轉換時間包含讀取內容，各欄不能直接相加。
 - `bodyBytesRead` 是交付時 Net 回應包裝器已讀取的位元組數，包含緩衝預讀。原始回應可能仍為 0。快取或重用連線時部分階段不存在，未取得的數值為 `null`。
+- 內建轉換器觸發[整包回應大小上限](converter.md)時，`responseTooLarge` 為 `true`。根據長度提早拒絕時，已讀取的資料量可能是 0。
 - 原先的 OkHttp `EventListener` 仍會收到事件。Net 診斷僅提供數值與固定分類，不包含網址、標頭、標籤、帳號、內容或例外原文。Net 不上傳資料。

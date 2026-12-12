@@ -57,7 +57,7 @@ abstract class JSONConvert(
             val code = response.code
             when {
                 code in 200..299 -> { // 请求成功
-                    val bodyString = response.body?.string() ?: return null
+                    val bodyString = response.wholeBody()?.string() ?: return null
                     return try {
                         val json = JSONObject(bodyString) // 获取JSON中后端定义的错误码和错误信息
                         val srvCode = json.getString(this.code)

@@ -25,7 +25,8 @@ sealed interface NetEvent {
         val error: NetErrorKind?,
         val attempts: Int,
         val bodyBytesRead: Long?,
-        val timings: NetTimings
+        val timings: NetTimings,
+        val responseTooLarge: Boolean = false
     ) : NetEvent
 }
 

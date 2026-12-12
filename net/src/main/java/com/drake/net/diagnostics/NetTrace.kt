@@ -2,6 +2,7 @@ package com.drake.net.diagnostics
 
 import com.drake.net.body.NetResponseBody
 import com.drake.net.exception.NetErrorKind
+import com.drake.net.exception.ResponseTooLargeException
 import com.drake.net.request.Method
 import okhttp3.Response
 import java.util.concurrent.atomic.AtomicLong
@@ -49,7 +50,10 @@ internal class NetTrace(listener: NetEventListener, method: Method) {
             elapsedMillis(started), dns.millis, connect.millis, tls.millis,
             waitForHeaders.millis, conversionMillis
         )
-        target.notifySafely(NetEvent.Finished(id, failure?.let(NetErrorKind::of), attempts, bodyBytesRead, timings))
+        target.notifySafely(NetEvent.Finished(
+            id, failure?.let(NetErrorKind::of), attempts, bodyBytesRead, timings,
+            responseTooLarge = failure is ResponseTooLargeException
+        ))
     }
 
     private fun elapsedMillis(start: Long) = (System.nanoTime() - start) / 1_000_000

@@ -28,6 +28,7 @@ package com.drake.net.request
 import com.drake.net.NetConfig
 import com.drake.net.cache.CacheMode
 import com.drake.net.convert.NetConverter
+import com.drake.net.convert.WholeBodyLimit
 import com.drake.net.exception.URLParseException
 import com.drake.net.diagnostics.NetEventListener
 import com.drake.net.internal.NetCall
@@ -88,6 +89,13 @@ abstract class BaseRequest {
 
     /** 設為 null 可針對本次請求關閉全域診斷。 */
     var diagnostics: NetEventListener? = NetConfig.diagnostics
+
+    private var responseLimit = NetConfig.responseLimit
+
+    /** 建立請求時取得全域設定。設為 null 可單獨停用整包回應上限。 */
+    var maxResponseBodyBytes: Long?
+        get() = responseLimit.bytes
+        set(value) { responseLimit = WholeBodyLimit(value) }
 
     /** 请求的方法 */
     open var method = Method.GET
@@ -543,7 +551,9 @@ abstract class BaseRequest {
     /**
      * 构建请求对象Request
      */
-    open fun buildRequest(): Request {
+    open fun buildRequest(): Request = buildWithBody(null)
+
+    internal fun buildWithBody(body: RequestBody?): Request {
         val resolved = resolveUrl()
         NetConfig.requestUrlValidator?.validate(resolved)
         okHttpRequest.url(resolved)
@@ -559,7 +569,8 @@ abstract class BaseRequest {
         }
         return okHttpRequest
             .flushNetMeta()
-            .method(method.name, null)
+            .method(method.name, body)
+            .tag(WholeBodyLimit::class.java, responseLimit)
             .setConverter(converter)
             .build()
     }

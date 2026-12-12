@@ -76,6 +76,7 @@ enum class NetErrorKind {
                     is RequestParamsException -> return HTTP_CLIENT
                     is ServerResponseException -> return HTTP_SERVER
                     is ResponseException -> return BUSINESS
+                    is ResponseTooLargeException -> return PARSE
                     // 預設 NetConverter 對非 2xx 也拋 ConvertException，依狀態碼歸類才不會把 HTTP 錯誤當成解析失敗
                     is ConvertException -> return when (current.response.code) {
                         in 400..499 -> HTTP_CLIENT

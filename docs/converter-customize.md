@@ -1,5 +1,7 @@
 Net自定义转换器可支持任何数据类型, 甚至`Bitmap`
 
+自訂轉換器直接讀取 body 時，請自行控制用量。委派至內建轉換器才會套用[整包回應大小上限](converter.md)。後備解析只捕捉 `ConvertException`，避免在超限或取消後再次讀取。
+
 !!! failure "泛型和转换器关系"
     1. 如果`Post<Model>`, 那么`NetConverter.onConvert`返回值必须为Model
     2. 如果`Post<Model?>`, 允许`NetConverter.onConvert`返回值为null

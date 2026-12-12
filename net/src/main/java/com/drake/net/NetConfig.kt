@@ -28,6 +28,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import com.drake.net.cache.ForceCache
 import com.drake.net.convert.NetConverter
+import com.drake.net.convert.WholeBodyLimit
 import com.drake.net.diagnostics.NetEventListener
 import com.drake.net.error.NetErrorDispatcher
 import com.drake.net.interceptor.RequestInterceptor
@@ -85,6 +86,15 @@ object NetConfig {
     /** 新請求採用的非阻塞診斷監聽器，預設不啟用。 */
     @Volatile
     var diagnostics: NetEventListener? = null
+
+    @Volatile
+    internal var responseLimit = WholeBodyLimit(null)
+        private set
+
+    /** 內建整包轉換器可讀取的位元組上限。null 不限，0 僅允許空內容。 */
+    var maxResponseBodyBytes: Long?
+        get() = responseLimit.bytes
+        set(value) { responseLimit = WholeBodyLimit(value) }
 
     /** 错误处理器 */
     var errorHandler: NetErrorHandler = NetErrorHandler
