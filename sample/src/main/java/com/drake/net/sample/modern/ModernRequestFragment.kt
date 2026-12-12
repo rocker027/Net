@@ -64,7 +64,7 @@ private fun RequestDemo(mvvm: DemoMvvmViewModel, mvi: DemoMviViewModel) {
             // 全域广播只显示即时提示，画面错误以 StateFlow 为准。
             launch {
                 mvvm.errors.events.collect { failure ->
-                    scaffold.snackbarHostState.showSnackbar("全域错误：${failure.httpCode ?: failure.kind}")
+                    scaffold.snackbarHostState.showSnackbar("全域错误：${failure.displayReason()}")
                 }
             }
             // Channel Effect 仅允许此处一个 collector；离开画面后等待下次 STARTED 消费。
@@ -98,6 +98,7 @@ private fun RequestDemo(mvvm: DemoMvvmViewModel, mvi: DemoMviViewModel) {
                         DemoScenario.RETRY_SUCCESS -> "前两次 503，第三次成功"
                         DemoScenario.RETRY_AFTER -> "503 要求稍后再试，停止重试"
                         DemoScenario.CALL_TIMEOUT -> "慢速 503，整笔请求限时 650 毫秒"
+                        DemoScenario.TOO_LARGE -> "读取 5 字节，单次上限 4 字节"
                     })
                 }
             }

@@ -57,6 +57,7 @@ private fun modernResponse(url: HttpUrl): DemoResponse {
         DemoScenario.RETRY_AFTER.name -> if (attempt == 1) busy.copy(retryAfter = "2")
             else DemoResponse("意外重试")
         DemoScenario.CALL_TIMEOUT.name -> busy.copy(headersDelayMillis = if (attempt == 1) 120 else 1500)
+        DemoScenario.TOO_LARGE.name -> DemoResponse("12345")
         else -> DemoResponse("本机 API 请求成功")
     }
 }

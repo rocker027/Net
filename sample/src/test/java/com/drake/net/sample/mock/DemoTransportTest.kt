@@ -6,10 +6,12 @@ import com.drake.net.exception.NetErrorKind
 import com.drake.net.netResult
 import com.drake.net.okhttp.toNetOkhttp
 import com.drake.net.result.NetResult
+import com.drake.net.result.NetState
 import com.drake.net.sample.BuildConfig
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.modern.DemoScenario
 import com.drake.net.sample.modern.LocalDemoRepository
+import com.drake.net.sample.modern.toDisplayText
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -81,6 +83,16 @@ class DemoTransportTest {
 
     @Test fun repositoryResolvesTheLocalScenarioThroughNet() {
         withDemoRepository { repository ->
+            assertEquals("本机 API 请求成功", repository.load(DemoScenario.SUCCESS))
+        }
+    }
+
+    @Test fun theSizeDemoDistinguishesLocalRejectionFromHttpSuccess() {
+        withDemoRepository { repository ->
+            val result = netResult { repository.load(DemoScenario.TOO_LARGE) }
+            val failure = (result as NetResult.Failure).error
+            assertEquals(200, failure.httpCode)
+            assertEquals("失败：响应超过 4 字节上限", NetState.Failure(failure).toDisplayText())
             assertEquals("本机 API 请求成功", repository.load(DemoScenario.SUCCESS))
         }
     }

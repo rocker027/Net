@@ -53,4 +53,6 @@ val text = netGet<String>("/legacy") { maxResponseBodyBytes = null }
 
 超限會停止轉換、關閉內容並拋出 `com.drake.net.exception.ResponseTooLargeException`。可讀取 `limitBytes`。它獨立於 `ConvertException`，不會觸發以該例外為條件的 JSON 後備解析。既有 `NetErrorKind` 歸類為 `PARSE`，[診斷](diagnostics.md) 的 `Finished.responseTooLarge` 會是 `true`。請避免對相同內容直接重試。
 
+在 sample 的 Compose 請求畫面選「读取 5 字节，单次上限 4 字节」。本機服務回傳 HTTP 200，畫面顯示超過上限的原因。再選一般成功情境即可確認其他請求保留原設定。
+
 限制的範圍是送進轉換器的資料量。網路、解壓和 Okio 緩衝區可能預讀更多位元組，字串與解析後的物件也可能佔用更多記憶體。大型資源宜改用[檔案下載](download-file.md)或串流。

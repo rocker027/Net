@@ -37,7 +37,7 @@ class ModernDataBindingFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.errors.events.collect { failure ->
-                    Snackbar.make(view, "全域错误：${failure.httpCode ?: failure.kind}", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(view, "全域错误：${failure.displayReason()}", Snackbar.LENGTH_SHORT).show()
                 }
             }
         }

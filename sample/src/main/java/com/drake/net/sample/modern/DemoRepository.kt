@@ -4,7 +4,7 @@ import com.drake.net.netGet
 import com.drake.net.sample.constants.Api
 import java.util.concurrent.TimeUnit
 
-enum class DemoScenario { SUCCESS, HTTP_ERROR, SLOW, RETRY_SUCCESS, RETRY_AFTER, CALL_TIMEOUT }
+enum class DemoScenario { SUCCESS, HTTP_ERROR, SLOW, RETRY_SUCCESS, RETRY_AFTER, CALL_TIMEOUT, TOO_LARGE }
 
 /** Repository 只暴露 suspend 资料，不持有 UI、ViewModel 或 UI 状态。 */
 fun interface DemoRepository {
@@ -18,5 +18,6 @@ class LocalDemoRepository : DemoRepository {
             if (scenario == DemoScenario.CALL_TIMEOUT) {
                 setClient { callTimeout(650, TimeUnit.MILLISECONDS) }
             }
+            if (scenario == DemoScenario.TOO_LARGE) maxResponseBodyBytes = 4
         }
 }

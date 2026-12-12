@@ -41,7 +41,7 @@ class ModernViewBindingFragment : Fragment() {
                 // 全域错误只做即时提示，画面错误以 state 为准。
                 launch {
                     viewModel.errors.events.collect { failure ->
-                        Snackbar.make(view, "全域错误：${failure.httpCode ?: failure.kind}", Snackbar.LENGTH_SHORT).show()
+                        Snackbar.make(view, "全域错误：${failure.displayReason()}", Snackbar.LENGTH_SHORT).show()
                     }
                 }
             }
