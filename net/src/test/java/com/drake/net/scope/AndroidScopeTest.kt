@@ -3,15 +3,21 @@ package com.drake.net.scope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import com.drake.net.NetConfig
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.lang.ref.WeakReference
 import kotlin.coroutines.CoroutineContext
 
 @RunWith(RobolectricTestRunner::class)
@@ -57,6 +63,37 @@ class AndroidScopeTest {
             override val coroutineContext: CoroutineContext = super.coroutineContext + CoroutineName("named")
         }
         assertTrue(requireNotNull(scope.coroutineContext[Job]).isActive)
+    }
+
+    @Test
+    fun cancellingNetworkScopeInspectsUnrelatedCallOnlyOnce() {
+        val request = Request.Builder().url("https://example.com/").build()
+        var inspections = 0
+        val call = object : Call by OkHttpClient().newCall(request) {
+            override fun request(): Request {
+                inspections++
+                return request
+            }
+        }
+        val entry = WeakReference<Call>(call)
+        NetConfig.runningCalls.add(entry)
+        try {
+            NetCoroutineScope(dispatcher = Dispatchers.Unconfined).cancel()
+            assertEquals(1, inspections)
+            assertFalse(call.isCanceled())
+        } finally {
+            NetConfig.runningCalls.remove(entry)
+        }
+    }
+
+    @Test
+    fun destroyedOwnerCancelsWithoutReadingSubclassFieldsDuringConstruction() {
+        val owner = resumedOwner()
+        owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        val scope = object : AndroidScope(owner, dispatcher = Dispatchers.Unconfined) {
+            override val coroutineContext: CoroutineContext = super.coroutineContext + CoroutineName("named")
+        }
+        assertFalse(scope.isScopeActive())
     }
 
     private fun resumedOwner() = Owner().apply {

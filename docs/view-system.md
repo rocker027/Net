@@ -100,6 +100,8 @@ fun bindNetStateText(view: TextView, state: NetState<*>?) {
 | `View.scopeNetLife`、`StateLayout.scope`、`PageRefreshLayout.scope` | view tree 的 LifecycleOwner 銷毀。祖先鏈尚無 owner（例如尚未加入父層的 view）或 owner 已銷毀時，在下一次 attach 後綁定 |
 | `Flow.launchIn(owner)` | owner 到 `event` 才取消，背景時不暫停 |
 
+- 在已銷毀的 Activity 呼叫 `scopeLife`、`scopeNetLife` 或 `scopeDialog` 時，作用域已取消，工作不會啟動。
+- 在 Fragment 建立 view 前綁定時，即使下一個 view 只進入 `CREATED` 就銷毀，預設的 `ON_DESTROY` 仍會取消工作。
 - 在 `onDestroyView` 之中或之後、下一個 view 建立前呼叫 Fragment 版作用域，要到下一個 view 銷毀才會取消。這段期間不要存取 binding。
 - 以下情況 Fragment 版作用域不會自動取消，只會等請求自然結束：上述時段呼叫後 Fragment 沒有再建立 view 就銷毀；只覆寫 `onCreateDialog`、沒有 view 的 DialogFragment。後者的 `scopeDialog` 仍會在對話框取消或 Activity 銷毀時取消。
 - view 銷毀造成的取消，`finally` 會帶著 `CancellationException` 執行，`catch` 不會因取消被呼叫。使用預設的 `Dispatchers.Main` 時，`finally` 在 `onDestroyView` 之後才執行，不可在裡面存取 binding。

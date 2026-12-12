@@ -24,6 +24,8 @@
 
 package com.drake.net.scope
 
+import android.app.Activity
+import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.drake.net.Net
@@ -62,9 +64,25 @@ open class AndroidScope(
     init {
         // addObserver 会同步补发生命周期事件，取消所需的字段必须先初始化。
         // 观察者只弱引用作用域：完成后不被 owner 留住；执行中的子协程会经由 SupervisorJob 保持作用域可达。
-        val cancelScope = weakCanceller(supervisorJob)
-        runMain {
-            lifecycleOwner?.observeEventOnce(lifeEvent, cancelScope)
+        if (lifecycleOwner is Activity && lifecycleOwner.isDestroyed) {
+            // 背景執行緒也不能讓 Unconfined 在已銷毀的 Activity 上先啟動。
+            supervisorJob.cancel()
+        } else if (lifecycleOwner != null) {
+            val job = supervisorJob
+            val cancelScope = weakCanceller(job)
+            val synchronous = Looper.myLooper() == Looper.getMainLooper()
+            runMain {
+                // 建構時同步補發事件不可呼叫尚未初始化的子類方法。
+                // 若由背景投遞，工作可能已啟動，仍須執行完整的網路取消。
+                var initializing = synchronous
+                val cancel = { if (initializing) job.cancel() else cancelScope() }
+                if (lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) {
+                    cancel()
+                } else {
+                    lifecycleOwner.observeEventOnce(lifeEvent, cancel)
+                }
+                initializing = false
+            }
         }
     }
 

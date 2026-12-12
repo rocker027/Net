@@ -30,6 +30,7 @@ import okhttp3.MediaType
 import okhttp3.RequestBody
 import okio.*
 import java.io.IOException
+import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class NetRequestBody(
@@ -37,7 +38,6 @@ class NetRequestBody(
     private val progressListeners: ConcurrentLinkedQueue<ProgressListener>? = null
 ) : RequestBody() {
 
-    private val progress = Progress()
     private val contentLength by lazy { body.contentLength() }
 
     override fun contentType(): MediaType? {
@@ -60,56 +60,66 @@ class NetRequestBody(
         if (sink is Buffer ||
             sink.toString().contains("com.android.tools.profiler.support.network.HttpTracker\$OutputStreamTracker")) {
             body.writeTo(sink)
-        } else {
-            val bufferedSink: BufferedSink = sink.toProgress().buffer()
-            body.writeTo(bufferedSink)
-            // Duplex 可在 writeTo 返回後繼續寫入；一般 body 只沖出緩衝，sink 由 OkHttp 管理。
-            if (isDuplex()) return
-            bufferedSink.flush()
-            if (contentLength == -1L) {
-                progressListeners?.forEach { progressListener ->
-                    progressListener.onProgress(
-                        progress.apply {
-                            finish = true
-                        }.snapshot()
-                    )
-                }
+            return
+        }
+
+        // 同一個 body 可能因重新導向或重試而寫入多次，每次傳輸獨立計數。
+        val transfer = UploadSink(sink)
+        val bufferedSink = transfer.buffer()
+        body.writeTo(bufferedSink)
+        // Duplex 可在 writeTo 返回後繼續寫入；一般 body 成功沖出緩衝後才完成。
+        if (isDuplex()) return
+        bufferedSink.flush()
+        transfer.finish()
+    }
+
+    private inner class UploadSink(sink: Sink) : ForwardingSink(sink) {
+        private val startedAt = SystemClock.elapsedRealtime()
+        private val updates = IdentityHashMap<ProgressListener, UploadUpdate>(1)
+        private var written = 0L
+
+        override fun write(source: Buffer, byteCount: Long) {
+            super.write(source, byteCount)
+            written += byteCount
+            if (progressListeners.isNullOrEmpty()) return
+            if (written == contentLength) {
+                if (isDuplex()) finish()
+            } else {
+                report(finished = false)
+            }
+        }
+
+        fun finish() {
+            if (progressListeners.isNullOrEmpty()) return
+            if (contentLength == -1L || written == contentLength) report(finished = true)
+        }
+
+        private fun report(finished: Boolean) {
+            val now = SystemClock.elapsedRealtime()
+            progressListeners?.forEach { listener ->
+                val update = updates.getOrPut(listener) { UploadUpdate(startedAt) }
+                val progress = update.progress
+                val bytes = written - progress.currentByteCount
+                val interval = now - update.lastTime
+                // 保留監聽器公開欄位的觀察行為，計算仍以此次傳輸自己的狀態為準。
+                listener.intervalByteCount = bytes
+                if (!finished && interval < listener.interval) return@forEach
+                progress.intervalByteCount = bytes
+                progress.intervalTime = interval
+                progress.currentByteCount = written
+                progress.totalByteCount = contentLength
+                progress.finish = finished
+                listener.onProgress(progress.snapshot())
+                update.lastTime = now
+                listener.elapsedTime = now
+                listener.intervalByteCount = 0L
             }
         }
     }
 
-    private fun Sink.toProgress() = object : ForwardingSink(this) {
-        private var writeByteCount = 0L
-
-        @Throws(IOException::class)
-        override fun write(source: Buffer, byteCount: Long) {
-            super.write(source, byteCount)
-            if (!progressListeners.isNullOrEmpty()) {
-                writeByteCount += byteCount
-                val currentElapsedTime = SystemClock.elapsedRealtime()
-                // 監聽器共用同一個累計 progress：先固定本次狀態，避免第一個監聽器設定 finish 後其餘監聽器收不到完成事件；回呼交出快照
-                val wasFinished = progress.finish
-                val reachedEnd = writeByteCount == contentLength
-                progressListeners.forEach { progressListener ->
-                    progressListener.intervalByteCount += byteCount
-                    val currentInterval = currentElapsedTime - progressListener.elapsedTime
-                    if (!wasFinished && (reachedEnd || currentInterval >= progressListener.interval)) {
-                        if (reachedEnd) {
-                            progress.finish = true
-                        }
-                        progressListener.onProgress(
-                            progress.apply {
-                                currentByteCount = writeByteCount
-                                totalByteCount = contentLength
-                                intervalByteCount = progressListener.intervalByteCount
-                                intervalTime = currentInterval
-                            }.snapshot()
-                        )
-                        progressListener.elapsedTime = currentElapsedTime
-                        progressListener.intervalByteCount = 0L
-                    }
-                }
-            }
-        }
+    // 各監聽器的節流時間和上次位元組數只屬於本次傳輸，重送不沿用失敗時的狀態。
+    private class UploadUpdate(startedAt: Long) {
+        val progress = Progress(startedAt)
+        var lastTime = startedAt
     }
 }

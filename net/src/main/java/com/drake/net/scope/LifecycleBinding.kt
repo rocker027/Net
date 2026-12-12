@@ -47,13 +47,28 @@ internal fun Fragment.observeViewLifecycleEventOnce(lifeEvent: Lifecycle.Event, 
         current.observeEventOnce(lifeEvent, onEvent)
         return
     }
-    viewLifecycleOwnerLiveData.observe(this, object : Observer<LifecycleOwner?> {
+    if (lifecycle.currentState == Lifecycle.State.DESTROYED) return
+
+    // 一般 observe 要到 STARTED 才收到通知，可能漏掉只到 CREATED 就被銷毀的 view。
+    // 等待期間由 Fragment 負責清理；一取得有效 owner 就移除兩邊的觀察者。
+    val pending = object : Observer<LifecycleOwner?>, LifecycleEventObserver {
+        private fun detach() {
+            viewLifecycleOwnerLiveData.removeObserver(this)
+            lifecycle.removeObserver(this)
+        }
+
+        override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
+            if (event == Lifecycle.Event.ON_DESTROY) detach()
+        }
+
         override fun onChanged(value: LifecycleOwner?) {
             if (value == null || value.lifecycle.currentState == Lifecycle.State.DESTROYED) return
-            viewLifecycleOwnerLiveData.removeObserver(this)
+            detach()
             value.observeEventOnce(lifeEvent, onEvent)
         }
-    })
+    }
+    lifecycle.addObserver(pending)
+    viewLifecycleOwnerLiveData.observeForever(pending)
 }
 
 /**

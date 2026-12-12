@@ -168,9 +168,15 @@ sample 新增 ViewBinding 與 DataBinding 畫面，與 Compose 共用 `DemoMvvmV
 - `DialogCoroutineScope` 的 `cancel()` 會先關閉對話框，包括使用者主動呼叫時；關閉失敗仍會取消作用域。
 - 背景執行緒投遞的顯示區塊執行時，若作用域已結束、已取消或 Activity 已銷毀，就不顯示對話框。
 - 作用域結束且沒有其他子協程時，解除對話框的取消監聽器，呼叫端重複使用的 dialog 不會留住作用域。
-- 已知限制：作用域上另有 kotlinx 子協程、且 `launch(block)` 在投遞的顯示區塊執行前就結束時，對話框仍可能顯示，直到使用者取消或 Activity 銷毀。
+- 已知限制：作用域上另有 kotlinx 子協程、且 `launch(block)` 在投遞的顯示區塊執行前就結束時，對話框仍可能顯示，直到使用者取消或 Activity 銷毀。（已於下一節修正。）
 - 每次呼叫 `scopeDialog` 會在 Activity 留一個小型觀察者，到 Activity 銷毀為止。觀察者不留住作用域與回呼，與其他作用域相同。
 - ViewModel 的 closeable 集合仍會累積小型的取消物件，到 ViewModel 清除為止，但不再留住作用域。
+
+## 作用域取消與上傳進度（2026-12-12；`AISDLC-2026-1212-net-scope-upload`；目前原始碼）
+
+- [對話框](docs/auto-dialog.md)只由最後取得視窗的作用域管理。同一作用域的重疊工作全部結束才會關窗，其他 kotlinx 子協程不再延長監聽器的存活時間。
+- [生命週期](docs/view-system.md)綁定涵蓋未進入 STARTED 的 Fragment view。已銷毀的 Activity 不會再啟動工作。取消網路作用域時只掃描一次請求群組。
+- [上傳進度](docs/progress.md)按每次寫入計算。一般上傳成功沖出緩衝後才通知完成，空檔與未知長度也會回報實際位元組數。這不保證 HTTP 回應成功。
 
 ## 尚未完成
 

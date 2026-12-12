@@ -26,9 +26,7 @@ package com.drake.net.scope
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import com.drake.net.Net
 import com.drake.net.NetConfig
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,10 +129,5 @@ open class NetCoroutineScope(
         this.previewBreakLoading = breakLoading
         this.preview = block
         return this
-    }
-
-    override fun cancel(cause: CancellationException?) {
-        Net.cancelGroup(scopeGroup)
-        super.cancel(cause)
     }
 }

@@ -26,13 +26,23 @@ package com.drake.net.scope
 
 import android.app.Dialog
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleObserver
 import com.drake.net.NetConfig
 import com.drake.net.utils.runMain
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+private val nextLaunchId = AtomicLong()
+
+// 僅在主執行緒存取。關窗後仍保留序號，拒絕晚到的顯示請求；弱鍵不留住 Dialog。
+private val lastShown = WeakHashMap<Dialog, Long>()
 
 /**
  * 自动加载对话框网络请求
@@ -57,46 +67,64 @@ class DialogCoroutineScope(
     dispatcher: CoroutineDispatcher = Dispatchers.Main
 ) : NetCoroutineScope(activity, Lifecycle.Event.ON_DESTROY, dispatcher), LifecycleObserver {
 
-    /** 仍有执行中的协程。子协程定案时已先从父 Job 移除。 */
-    private fun hasRunningLaunch() = coroutineContext[Job]?.children?.any() == true
+    // 只計算會顯示對話框的 launch；直接使用 kotlinx.launch 的子協程不負責視窗。
+    private val launches = AtomicInteger()
+    @Volatile
+    private var launchId = 0L
+    private var shownId = 0L
+    private var shownDialog: Dialog? = null
 
-    /**
-     * 背景线程投递的 UI 区块执行时，作用域可能已结束、已取消，或 Activity 已销毁；这些情况都不显示对话框。
-     */
-    private fun canShowDialog() =
-        hasRunningLaunch() && coroutineContext[Job]?.isActive == true && !activity.isDestroyed
+    override fun launch(block: suspend CoroutineScope.() -> Unit): NetCoroutineScope {
+        launchId = nextLaunchId.incrementAndGet()
+        launches.incrementAndGet()
+        return super.launch(block)
+    }
 
     override fun start() {
-        activity.runOnUiThread {
-            if (!canShowDialog()) return@runOnUiThread
-            val dialog = dialog ?: NetConfig.dialogFactory.onCreate(activity)
-            this.dialog = dialog
-            cancelable?.let { dialog.setCancelable(it) }
-            dialog.setOnCancelListener {
-                cancel()
-            }
-            if (!activity.isFinishing) {
-                dialog.show()
-            }
+        val id = launchId
+        runMain {
+            if (launches.get() == 0 || coroutineContext[Job]?.isActive != true ||
+                activity.isDestroyed || activity.isFinishing
+            ) return@runMain
+
+            val current = dialog ?: NetConfig.dialogFactory.onCreate(activity)
+            if ((lastShown[current] ?: 0L) > id) return@runMain
+            if (shownDialog !== current) releaseDialog()
+            dialog = current
+            cancelable?.let { current.setCancelable(it) }
+            current.setOnCancelListener { cancel() }
+            lastShown[current] = id
+            shownId = id
+            shownDialog = current
+            current.show()
         }
+    }
+
+    /** 同一個 Dialog 交給別的作用域後，舊工作不可再清除監聽器或關閉視窗。 */
+    private fun releaseDialog() {
+        val current = shownDialog ?: return
+        shownDialog = null
+        if (lastShown[current] != shownId) return
+        current.setOnCancelListener(null)
+        current.dismiss()
     }
 
     override fun previewFinish(succeed: Boolean) {
         super.previewFinish(succeed)
-        if (succeed && previewBreakLoading) {
-            dialog?.dismiss()
+        val id = launchId
+        if (succeed && previewBreakLoading && launches.get() == 1) {
+            runMain {
+                // 預覽回呼排隊期間，另一個 launch 可能已接手。
+                if (shownId == id && launches.get() == 1) releaseDialog()
+            }
         }
     }
 
-    /**
-     * 取消时先关闭对话框。Activity 销毁时由生命周期观察者在 onDestroy 内呼叫，
-     * 若等到 finally 才关闭，Activity 已销毁会造成窗口泄漏。Dialog.dismiss 可在任意线程呼叫。
-     */
     override fun cancel(cause: CancellationException?) {
         try {
-            dialog?.dismiss()
+            // Activity 銷毀時必須在 onDestroy 內同步關窗，不能等子協程完成。
+            runMain { releaseDialog() }
         } finally {
-            // 关闭对话框失败（例如窗口已被系统移除）也要取消作用域与网络请求。
             super.cancel(cause)
         }
     }
@@ -105,13 +133,10 @@ class DialogCoroutineScope(
         try {
             super.finally(e)
         } finally {
-            // 用户的 finally 回调抛错时仍要关闭对话框；与 start 的 UI 区块同在主线程依序执行。
-            runMain {
-                dialog?.dismiss()
-                // 呼叫端传入并重复使用的 dialog 可能由 Activity 持有，结束后解除取消监听器对作用域的引用。
-                if (!hasRunningLaunch()) dialog?.setOnCancelListener(null)
+            if (launches.decrementAndGet() == 0) {
+                // 投遞期間可能有新的 launch，執行時再確認一次。
+                runMain { if (launches.get() == 0) releaseDialog() }
             }
         }
     }
-
 }

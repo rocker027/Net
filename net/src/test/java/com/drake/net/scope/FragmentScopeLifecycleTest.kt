@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import com.drake.net.utils.scopeDialog
 import com.drake.net.utils.scopeLife
 import com.drake.net.utils.scopeNetLife
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -100,4 +102,45 @@ class FragmentScopeLifecycleTest {
     }
 
     private fun CoroutineScope.isActive() = requireNotNull(coroutineContext[Job]).isActive
+
+    @Test
+    fun nextViewDestroyedBeforeStartStillCancelsPendingScope() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup().pause().stop()
+        val manager = controller.get().supportFragmentManager
+        val fragment = ViewFragment()
+        val scope = fragment.scopeLife(dispatcher = Dispatchers.Unconfined) { awaitCancellation() }
+        manager.beginTransaction().add(android.R.id.content, fragment).commitNowAllowingStateLoss()
+        val owner = fragment.viewLifecycleOwner
+        assertEquals(Lifecycle.State.CREATED, owner.lifecycle.currentState)
+
+        manager.beginTransaction().detach(fragment).commitNowAllowingStateLoss()
+        idleMainLooper()
+
+        assertEquals(Lifecycle.State.DESTROYED, owner.lifecycle.currentState)
+        assertFalse(scope.isActive())
+        assertFalse(fragment.viewLifecycleOwnerLiveData.hasObservers())
+    }
+
+    @Test
+    fun destroyedActivityCannotStartNewNetworkScope() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
+        val owner = controller.get()
+        controller.pause().stop().destroy()
+        var started = false
+        val scope = owner.scopeNetLife(dispatcher = Dispatchers.Unconfined) { started = true }
+        idleMainLooper()
+
+        assertFalse(started)
+        assertFalse(scope.isActive())
+    }
+
+    @Test
+    fun pendingViewObserverIsRemovedIfFragmentNeverCreatesAView() {
+        val fragment = addFragment(Fragment())
+        val scope = fragment.scopeLife(dispatcher = Dispatchers.Unconfined) { awaitCancellation() }
+        assertTrue(fragment.viewLifecycleOwnerLiveData.hasObservers())
+        activity.supportFragmentManager.beginTransaction().remove(fragment).commitNow()
+        assertFalse(fragment.viewLifecycleOwnerLiveData.hasObservers())
+        scope.cancel()
+    }
 }

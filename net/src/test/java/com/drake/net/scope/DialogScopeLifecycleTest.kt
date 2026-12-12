@@ -180,4 +180,133 @@ class DialogScopeLifecycleTest {
 
     private fun completedScopeWith(dialog: Dialog?) =
         WeakReference<Any>(activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { })
+
+    @Test
+    fun cancellingCompletedScopeDoesNotDismissReusedDialog() {
+        val dialog = Dialog(activity)
+        val old = activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { }
+        idleMainLooper()
+        val current = activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { awaitCancellation() }
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+
+        old.cancel()
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+        dialog.cancel()
+        idleMainLooper()
+        assertFalse(current.isScopeActive())
+    }
+
+    @Test
+    fun olderCompletionLeavesNewOwnersDialogAndListenerIntact() {
+        val dialog = Dialog(activity)
+        val gate = CompletableDeferred<Unit>()
+        activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { gate.await() }
+        val current = activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { awaitCancellation() }
+        idleMainLooper()
+        gate.complete(Unit)
+        idleMainLooper()
+
+        assertTrue(dialog.isShowing)
+        dialog.cancel()
+        idleMainLooper()
+        assertFalse(current.isScopeActive())
+    }
+
+    @Test
+    fun dialogStaysVisibleUntilLastOverlappingLaunchCompletes() {
+        val first = CompletableDeferred<Unit>()
+        val second = CompletableDeferred<Unit>()
+        val dialog = Dialog(activity)
+        val scope = activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { first.await() }
+        scope.launch { second.await() }
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+        first.complete(Unit)
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+        second.complete(Unit)
+        idleMainLooper()
+        assertFalse(dialog.isShowing)
+    }
+
+    @Test
+    fun unrelatedChildDoesNotKeepListenerAfterDialogLaunchEnds() {
+        val dialog = Dialog(activity)
+        assertCollectable(finishWithUnrelatedChild(dialog))
+        Reference.reachabilityFence(dialog)
+    }
+
+    private fun finishWithUnrelatedChild(dialog: Dialog): WeakReference<*> {
+        val gate = CompletableDeferred<Unit>()
+        val scope = activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { gate.await() }
+        val child = scope.launch(Dispatchers.Unconfined) { awaitCancellation() }
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+        gate.complete(Unit)
+        idleMainLooper()
+        assertTrue(child.isActive)
+        assertFalse(dialog.isShowing)
+        child.cancel()
+        idleMainLooper()
+        return WeakReference(scope)
+    }
+
+    @Test
+    fun delayedStartCannotTakeBackDialogFromNewerScope() {
+        val dialog = Dialog(activity)
+        val gate = CompletableDeferred<Unit>()
+        thread {
+            activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { gate.await() }
+        }.join()
+        val current = activity.scopeDialog(dialog = dialog, dispatcher = Dispatchers.Unconfined) { awaitCancellation() }
+        idleMainLooper()
+        gate.complete(Unit)
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+        dialog.cancel()
+        idleMainLooper()
+        assertFalse(current.isScopeActive())
+    }
+
+    @Test
+    fun completedBackgroundLaunchDoesNotShowDialogForUnrelatedChild() {
+        val dialog = Dialog(activity)
+        val scope = DialogCoroutineScope(activity, dialog, dispatcher = Dispatchers.Unconfined)
+        val child = scope.launch(Dispatchers.Unconfined) { awaitCancellation() }
+        thread { scope.launch { } }.join()
+        idleMainLooper()
+        assertTrue(child.isActive)
+        assertFalse(dialog.isShowing)
+        scope.cancel()
+    }
+
+    @Test
+    fun successfulPreviewCanDismissItsOwnDialogEarly() {
+        val dialog = Dialog(activity)
+        val scope = DialogCoroutineScope(activity, dialog, dispatcher = Dispatchers.Unconfined)
+        var visibleDuringPreview = false
+        scope.preview { visibleDuringPreview = dialog.isShowing }
+        scope.launch { awaitCancellation() }
+        idleMainLooper()
+        assertTrue(visibleDuringPreview)
+        assertFalse(dialog.isShowing)
+        assertTrue(scope.isScopeActive())
+        scope.cancel()
+    }
+
+    @Test
+    fun delayedPreviewCompletionDoesNotDismissNextLaunch() {
+        val dialog = Dialog(activity)
+        val scope = DialogCoroutineScope(activity, dialog, dispatcher = Dispatchers.Unconfined)
+        scope.preview { }
+        thread { scope.launch { } }.join()
+        scope.launch { awaitCancellation() }
+        idleMainLooper()
+        assertTrue(dialog.isShowing)
+        dialog.cancel()
+        idleMainLooper()
+        assertFalse(scope.isScopeActive())
+    }
 }
