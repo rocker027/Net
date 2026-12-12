@@ -3,8 +3,10 @@ package com.drake.net.utils
 import android.Manifest
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,6 +14,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowConnectivityManager
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 
@@ -22,6 +27,37 @@ class NetworkingTest {
         shadowOf(this).grantPermissions(Manifest.permission.ACCESS_NETWORK_STATE)
     }
     private val manager = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    @Test
+    @Config(sdk = [21, 29], shadows = [PermissionCheckingConnectivityManager::class])
+    fun missingPermissionIsNotReportedAsOffline() {
+        assertTrue(app.isNetworking())
+        shadowOf(app).denyPermissions(Manifest.permission.ACCESS_NETWORK_STATE)
+        val error = assertThrows(SecurityException::class.java) { app.isNetworking() }
+        assertTrue(Manifest.permission.ACCESS_NETWORK_STATE in error.message.orEmpty())
+    }
+
+    // Robolectric 4.10 的 ConnectivityManager 預設不會檢查呼叫方權限。
+    @Implements(ConnectivityManager::class)
+    class PermissionCheckingConnectivityManager : ShadowConnectivityManager() {
+        private fun enforceAccess() {
+            val permission = Manifest.permission.ACCESS_NETWORK_STATE
+            RuntimeEnvironment.getApplication().enforceCallingOrSelfPermission(permission, permission)
+        }
+
+        @Implementation(minSdk = 23)
+        override fun getActiveNetwork(): Network? {
+            enforceAccess()
+            return super.getActiveNetwork()
+        }
+
+        @Implementation(maxSdk = 22)
+        @Suppress("DEPRECATION") // 配合 API 21–22 的 NetworkInfo。
+        override fun getActiveNetworkInfo(): android.net.NetworkInfo? {
+            enforceAccess()
+            return super.getActiveNetworkInfo()
+        }
+    }
 
     @Test
     @Config(sdk = [21])
