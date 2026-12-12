@@ -87,7 +87,7 @@ internal fun View.observeViewTreeDestroy(onDestroy: () -> Unit) {
     when {
         owner != null && !ownerDestroyed -> owner.observeEventOnce(Lifecycle.Event.ON_DESTROY, onDestroy)
         owner == null && isAttachedToWindow ->
-            Net.debug("View has no ViewTreeLifecycleOwner, scope will not be cancelled automatically: $this")
+            Net.debug(this)
         else -> addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
                 view.removeOnAttachStateChangeListener(this)

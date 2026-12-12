@@ -23,6 +23,25 @@ import java.lang.ref.WeakReference
 class RequestMetadataTest {
 
     @Test
+    fun httpsAllowlistChecksTheResolvedHostPortAndCredentials() {
+        val previous = NetConfig.requestUrlValidator
+        try {
+            NetConfig.requestUrlValidator = com.drake.net.interfaces.RequestUrlValidator { url ->
+                require(url.isHttps && url.host == "api.example.com" && url.port == 443 &&
+                    url.username.isEmpty() && url.password.isEmpty())
+            }
+            val allowed = Net.get("/ok") { setBaseUrl("https://API.example.com:443") }.buildRequest()
+            assertEquals("https://api.example.com/ok", allowed.url.toString())
+            for (url in listOf("http://api.example.com:443", "https://api.example.com:8443",
+                "https://api.example.com.other.test", "https://user@api.example.com", "https://sub.api.example.com")) {
+                org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { Net.get(url).buildRequest() }
+            }
+        } finally {
+            NetConfig.requestUrlValidator = previous
+        }
+    }
+
+    @Test
     fun cacheControlSurvivesOtherHeadersInEitherOrder() {
         for (cacheFirst in listOf(true, false)) {
             val request = Net.get("https://example.test/") {

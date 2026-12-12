@@ -6,7 +6,9 @@
 
 package com.drake.net.response
 
+import com.drake.net.Net
 import com.drake.net.exception.DownloadFileException
+import java.util.concurrent.CancellationException
 import com.drake.net.tag.NetTag
 import okhttp3.MediaType
 import okhttp3.Protocol
@@ -240,6 +242,52 @@ class ResponseExtensionTest {
 
         assertEquals("old content", existing.readText())
         assertTrue(body.closed)
+    }
+
+    @Test
+    fun defaultDownloadKeepsExistingFileOnReadFailureOrCancellation() {
+        for (failure in listOf(IOException("interrupted"), CancellationException("cancelled"))) {
+            val directory = temporaryFolder.newFolder()
+            val before = File(directory, "report.txt").apply { writeText("original") }
+            val body = TrackingBody("new content") { throw failure }
+            val request = Net.get("https://example.test/report.txt") { setDownloadDir(directory) }.buildRequest()
+            val response = response(directory, body).newBuilder().request(request).build()
+            val thrown = assertThrows(Exception::class.java) { response.file() }
+            assertTrue(if (failure is IOException) thrown is DownloadFileException else thrown === failure)
+            assertTrue(body.closed)
+            assertEquals("original", before.readText())
+            assertEquals(listOf(before), directory.listFiles()?.toList())
+        }
+    }
+
+    @Test
+    fun earlyEofDoesNotReplaceTheExistingFile() {
+        val directory = temporaryFolder.newFolder()
+        val before = File(directory, "report.txt").apply { writeText("original") }
+        val body = object : ResponseBody() {
+            val data = okio.Buffer().writeUtf8("partial")
+            override fun contentType() = null
+            override fun contentLength() = 100L
+            override fun source() = data
+        }
+        val request = Net.get("https://example.test/report.txt") { setDownloadDir(directory) }.buildRequest()
+        val response = response(directory, body).newBuilder().request(request).build()
+        assertThrows(DownloadFileException::class.java) { response.file() }
+        assertEquals("original", before.readText())
+        assertEquals(listOf(before), directory.listFiles()?.toList())
+    }
+
+    @Test
+    fun explicitDirectDownloadStillWritesBeforeTheFirstRead() {
+        val directory = temporaryFolder.newFolder()
+        val file = File(directory, "report.txt").apply { writeText("original") }
+        val body = TrackingBody("replacement") { assertEquals(0L, file.length()) }
+        val request = Net.get("https://example.test/report.txt") {
+            setDownloadDir(directory)
+            setDownloadTempFile(false)
+        }.buildRequest()
+        assertEquals(file, response(directory, body).newBuilder().request(request).build().file())
+        assertEquals("replacement", file.readText())
     }
 
     @Test

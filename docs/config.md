@@ -32,9 +32,9 @@
 
 | 可配置选项 | 描述 |
 |-|-|
-| setDebug | 开启日志 |
+| setDebug | 例外日誌預設關閉。開啟後僅記錄例外類別和位置 |
 | setSSLCertificate | 配置Https证书 |
-| trustSSLCertificate | 信任所有Https证书 |
+| trustSSLCertificate | 已棄用，恢復平台信任與主機名稱驗證。詳見 [HTTPS](https.md) |
 | setConverter | [转换器](converter-customize.md), 将请求结果转为任何类型 |
 | setRequestInterceptor | [请求拦截器](interceptor.md), 全局请求头/请求参数 |
 | setErrorHandler | [全局错误处理](error-global.md) |
@@ -45,19 +45,15 @@
 
 ## 重试次数
 
-可以添加`RetryInterceptor`拦截器即可实现失败以后会重试指定次数
-
-默认情况下设置超时时间即可, OkHttp内部也有重试机制
+Net 預設不加裝 `RetryInterceptor`。選用時，只有 GET、HEAD、OPTIONS、TRACE、PUT、DELETE 可重試，且要求內容可重播。一次性、雙工、包含這些內容的 multipart，以及 POST、PATCH 都會略過。
 
 ```kotlin
 NetConfig.initialize(Api.HOST, this) {
-    // ... 其他配置
-    addInterceptor(RetryInterceptor(3)) // 如果全部失败会重试三次
+    addInterceptor(RetryInterceptor(3)) // 原始請求以外最多再試三次
 }
 ```
-!!! warning "长时间阻碍用户交互"
-     OkHttp内部也有重试机制, 如果还添加重试拦截器可能导致请求时间过长, 长时间阻碍用户交互
 
+僅處理 408、502、503 和 504，收到 `Retry-After` 就直接交回呼叫端。OkHttp 自己的重新導向、連線復原與後續請求規則仍然適用。建立訂單等寫入需要服務端提供冪等保證，不能靠重試次數保證只執行一次。
 
 ## 多域名
 
@@ -72,7 +68,7 @@ Net可随时变更请求域名, 以下介绍三种方式
     建议使用单例类管理请求Url
     ```kotlin
     object Api {
-        const val HOST_IMG = "http://127.0.0.1"
+        const val HOST_IMG = "https://img.example.com"
         const val BANNER = "$HOST_IMG/banner"
         const val HOME = "/home"
     }
@@ -91,21 +87,34 @@ Net可随时变更请求域名, 以下介绍三种方式
     // 拦截器如何修改请搜索
     ```
 
-## 网络安全配置
+## 網路安全設定
 
-Net自动启用网络配置文件, 默认支持Http请求, 可自定义
+Net 不會在合併 Manifest 時加入明文許可，也不會替換 App 的 `networkSecurityConfig`。Android 的預設政策依系統與 targetSdk 而異。正式服務請用 HTTPS，移除只為了處理舊版 Net 衝突而加入的 `tools:replace`。sample 僅在 Debug 對 `127.0.0.1` 配置明文例外，Release 在程式內回傳示範資料。
 
-```xml title="network_security_config.xml"
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
-</network-security-config>
+`requestUrlValidator` 檢查 Net 解析完成的初始網址。以下將目的地限制到固定的 HTTPS 來源，並關閉自動重新導向，避免後續請求繞過初始判斷。
+
+```kotlin
+import com.drake.net.NetConfig
+import com.drake.net.interfaces.RequestUrlValidator
+
+NetConfig.requestUrlValidator = RequestUrlValidator { url ->
+    require(url.isHttps && url.host == "api.example.com" && url.port == 443 &&
+        url.username.isEmpty() && url.password.isEmpty()) { "不允許的 API 來源" }
+}
+NetConfig.initialize("https://api.example.com", this) {
+    followRedirects(false)
+    followSslRedirects(false)
+}
 ```
 
-!!! failure "无法打包Apk"
-    当开发者自定义使用非同名`network_security_config`时网络配置文件时会无法打包Apk
+若需要重新導向，請逐跳驗證新網址，再決定是否送出。初始網址檢查不涵蓋自行改寫 URL 的攔截器或直接使用 OkHttp 的呼叫。登入標頭另見[來源檢查](interceptor.md)。
 
-    请添加`tools:replace`
-    ```kotlin title="AndroidManifest.xml" hl_lines="3"
-    <application
-        tools:replace="android:networkSecurityConfig">
-    ```
+## 網路狀態權限
+
+只有呼叫 `Context.isNetworking()` 的 App 才需自行宣告下列權限。函式庫維持原有 `INTERNET` 權限。
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+```
+
+連線狀態無法保證伺服器可用，仍需處理實際請求的失敗。

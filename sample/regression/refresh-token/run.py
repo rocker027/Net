@@ -33,6 +33,7 @@ compiler = [
 runtime = [
     stdlib,
     jar("com.squareup.okhttp3", "okhttp", "4.10.0"),
+    jar("com.squareup.okhttp3", "okhttp-tls", "4.10.0"),
     jar("com.squareup.okhttp3", "mockwebserver", "4.10.0"),
     jar("com.squareup.okio", "okio-jvm", "3.0.0"),
     jar("junit", "junit", "4.13.2"),
@@ -43,7 +44,8 @@ with tempfile.TemporaryDirectory(prefix="net-refresh-token-") as build_dir:
     subprocess.run([
         java, "-cp", os.pathsep.join(compiler), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
         "-no-stdlib", "-no-reflect", "-jvm-target", "1.8", "-classpath", os.pathsep.join(runtime),
-        "-d", output, str(source), *map(str, sorted(HERE.glob("*.kt"))),
+        "-d", output, str(source), str(source.with_name("TrustedOrigin.kt")),
+        str(source.with_name("GlobalHeaderInterceptor.kt")), *map(str, sorted(HERE.glob("*.kt"))),
     ], check=True)
     subprocess.run([
         java, "-cp", os.pathsep.join([output] + runtime), "SampleRegressionKt",

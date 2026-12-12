@@ -54,6 +54,7 @@ dependencies {
     testImplementation "junit:junit:4.13.2"
     testImplementation "com.squareup.okhttp3:okhttp:$okhttp_version"
     testImplementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
+    testImplementation "com.squareup.okhttp3:okhttp-tls:$okhttp_version"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutine_version"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutine_version"

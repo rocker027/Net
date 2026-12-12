@@ -6,7 +6,7 @@
 - MVVM：`load → netResult → StateFlow<NetState>`。
 - MVI：`accept(Load) → netFlow → StateFlow<DemoUiState>`，完成提示由 `Channel.BUFFERED` 下發給唯一的 UI collector。
 - Compose 使用 `collectAsStateWithLifecycle`，事件使用 `repeatOnLifecycle(STARTED)`；Fragment 銷毀 view 時釋放 composition。
-- 成功、HTTP 503 與延遲 2 秒都由本機 MockWebServer 回應。每次請求獨占服務，服務在請求完成、失敗或取消後關閉。
+- 成功、HTTP 503 與延遲 2 秒都使用本機資料。Debug 共用綁定 127.0.0.1 隨機埠的 MockWebServer。Release 在程式內回應，不啟動伺服器。
 - 點擊慢請求後立即點成功：前一個 Job 會取消，舊結果不能覆蓋新狀態。此行為有 fake repository 單元測試。
 - 錯誤保存在 StateFlow；全域 `NetConfig.errorDispatcher.events` 只用於即時 Snackbar，不能作為登入狀態、資料或重要動作的唯一來源。
 - MVVM 明確呼叫 `errors.dispatch`，MVI 明確傳 `errorDispatcher`，才啟用全域路由；`netResult` / `netFlow` 的一般呼叫不會自動顯示提示。

@@ -44,6 +44,6 @@ open class NetException(
     var occurred: String = ""
 
     override fun getLocalizedMessage(): String? {
-        return "${if (message == null) "" else message + " "}${request.url}$occurred"
+        return message.orEmpty() + occurred
     }
 }

@@ -1,24 +1,13 @@
-Net中网络请求异常会LogCat输出, 除非开发者修改全局错误处理
+# 例外追蹤
 
-
-演示访问一个不存在的请求路径
-```kotlin
-scopeNetLife {
-    tv.text = Get<String>("https://error.com/net/").await()
-}
-```
-
-LogCat可以看到异常堆栈信息, 包含具体Url和代码位置
-
-<img src="https://s2.loli.net/2022/04/24/JVT2kP1Kn5B6Uqd.png" width="1000"/>
-
-
-### 关闭日志
-
-可以关闭日志打印
+Net 的例外日誌預設關閉。需要追蹤時，請只在開發環境啟用。
 
 ```kotlin
 NetConfig.initialize(Api.HOST, this) {
-    setDebug(false) // 关闭日志, 一般使用 BuildConfig.DEBUG
+    setDebug(BuildConfig.DEBUG)
 }
 ```
+
+`Net.debug` 在 Logcat 記錄型別和發生位置。對例外使用第一個堆疊位置，其他物件則使用呼叫位置。不會對傳入物件呼叫 `toString()`，也不會印出字串原文、請求網址或例外原因鏈。
+
+自訂錯誤處理器或第三方記錄器仍須自行避免輸出敏感內容。請求狀態與耗時可參考[網路日誌](log-recorder.md)。

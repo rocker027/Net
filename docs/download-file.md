@@ -29,7 +29,11 @@ scopeNetLife {
 | setDownloadMd5Verify        | 下载文件MD5校验 |
 | setDownloadFileNameConflict | 下载文件同名冲突解决 |
 | setDownloadFileNameDecode   | 文件名Url解码中文 |
-| setDownloadTempFile         | 临时文件名     |
+| setDownloadTempFile | 預設啟用，下載完成再移至目標路徑 |
+
+下載預設在同一個目錄建立專用暫存檔。中斷、失敗或接收長度與已知長度不符時清除該次輸出，保留既有檔案。使用 `setDownloadTempFile(false)` 可明確改為直接寫入，此時中斷可能留下部分檔案或覆蓋舊內容。跨行程寫入相同目標時，仍需由應用程式協調。
+
+`setDownloadMd5Verify` 只比對既有檔案與伺服器的 `Content-MD5`，不驗證新下載內容的完整性或來源。
 
 ## 重复下载
 

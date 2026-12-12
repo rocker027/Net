@@ -19,3 +19,9 @@
 
 # Local agent tool state (oh-my-claudecode HUD/session cache)
 .omc/
+
+# Signing material stays outside version control
+/signed
+*.jks
+*.keystore
+*.p12

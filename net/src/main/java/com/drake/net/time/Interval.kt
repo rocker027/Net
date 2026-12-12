@@ -33,8 +33,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.channels.TickerMode
 import kotlinx.coroutines.channels.ticker
 import java.io.Closeable
@@ -90,7 +90,6 @@ open class Interval @JvmOverloads constructor(
     private var countTime = 0L
     private var delay = 0L
     private var scope: CoroutineScope? = null
-    private lateinit var ticker: ReceiveChannel<Unit>
 
     /** 轮询器的计数 */
     var count = start
@@ -141,9 +140,8 @@ open class Interval @JvmOverloads constructor(
         if (state == IntervalStatus.STATE_IDLE) return
         scope?.cancel()
         state = IntervalStatus.STATE_IDLE
-        finishList.forEach {
-            it.invoke(this, count)
-        }
+        val finalCount = count
+        for (finish in finishList.toList()) finish(this, finalCount)
     }
 
     /**
@@ -215,10 +213,12 @@ open class Interval @JvmOverloads constructor(
         lifeEvent: Lifecycle.Event = Lifecycle.Event.ON_DESTROY
     ) = apply {
         runMain {
-            lifecycleOwner.lifecycle.addObserver(object : LifecycleEventObserver {
-                override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
-                    if (lifeEvent == event) cancel()
-                }
+            if (lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) {
+                cancel()
+                return@runMain
+            }
+            lifecycleOwner.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+                if (event == lifeEvent) cancel()
             })
         }
     }
@@ -231,15 +231,25 @@ open class Interval @JvmOverloads constructor(
     fun life(
         fragment: Fragment,
         lifeEvent: Lifecycle.Event = Lifecycle.Event.ON_DESTROY
-    ): Interval {
-        fragment.viewLifecycleOwnerLiveData.observe(fragment) {
-            it?.lifecycle?.addObserver(object : LifecycleEventObserver {
-                override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
-                    if (lifeEvent == event) cancel()
+    ): Interval = apply {
+        runMain {
+            if (fragment.lifecycle.currentState == Lifecycle.State.DESTROYED) {
+                cancel()
+                return@runMain
+            }
+            // 子 View 可能在 Fragment 首次 STARTED 之前就被摧毀。立即綁定並跟隨每次重建。
+            val owners = fragment.viewLifecycleOwnerLiveData
+            val observer = Observer<LifecycleOwner?> { owner ->
+                if (owner != null) life(owner, lifeEvent)
+            }
+            owners.observeForever(observer)
+            fragment.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    owners.removeObserver(observer)
+                    cancel()
                 }
             })
         }
-        return this
     }
 
     /**
@@ -267,24 +277,24 @@ open class Interval @JvmOverloads constructor(
         // 首次回调前也要有计时基准；恢复只等待未经过的时间，不计入暂停期间。
         this.delay = delay
         countTime = SystemClock.uptimeMillis()
-        scope = CoroutineScope(Dispatchers.Main)
-        scope?.launch {
-            ticker = ticker(
+        val runScope = CoroutineScope(Dispatchers.Main)
+        scope = runScope
+        runScope.launch run@{
+            val ticks = ticker(
                 unit.toMillis(period), delay, context = coroutineContext,
                 mode = TickerMode.FIXED_DELAY
             )
-            for (unit in ticker) {
+            for (tick in ticks) {
                 this@Interval.delay = this@Interval.unit.toMillis(period)
                 countTime = SystemClock.uptimeMillis()
-                subscribeList.forEach {
-                    it.invoke(this@Interval, count)
+                for (subscriber in subscribeList.toList()) {
+                    subscriber(this@Interval, count)
+                    // 回呼可能停止、重置或啟動新一輪，舊工作不可再修改新一輪的狀態。
+                    if (!isActive || scope !== runScope) return@run
                 }
                 if (end != -1L && count == end) {
-                    scope?.cancel()
-                    state = IntervalStatus.STATE_IDLE
-                    finishList.forEach {
-                        it.invoke(this@Interval, count)
-                    }
+                    stop()
+                    return@run
                 }
                 if (end != -1L && start > end) count-- else count++
             }

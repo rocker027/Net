@@ -1,10 +1,20 @@
 # Net fork 相容基線（COMPAT）
 
 - **建立日期**：2026-10-06
-- **更新日期**：2026-11-08
+- **更新日期**：2026-12-12
 - **上游**：liangjingkanji/Net `3.7.0`（功能提交 `1d4f621`）
 - **本倉庫 HEAD（開工時）**：`0d2ab60`（`rocker027/Net`）
 - **Initiative**：`AISDLC-2026-1006-net-compat-fork`
+
+## 開發版安全預設與遷移
+
+升級後請重新編譯使用端，讓 Kotlin 行內函式的取消與回應交付修正生效。直接呼叫 `Net.debug` 也只會記錄型別與位置。
+
+- App 自行決定網路安全政策。舊版信任全部憑證的入口改為驗證憑證與主機名稱。私有 CA 見 [HTTPS](docs/https.md)。
+- 例外日誌預設關閉。內建網路日誌只保留傳輸摘要。登入標頭應[逐跳驗證目的地](docs/interceptor.md)。
+- [下載](docs/download-file.md)預設先寫暫存檔。手動加裝的[重試攔截器](docs/config.md)僅重送可重播、冪等且符合暫時錯誤條件的請求。
+- [Cookie](docs/cookie.md) 保留舊建構子行為。建議在新建構子明確指定 `persistSessionCookies = false`。
+- sample 的 Release 預設不簽署。建置、合成簽章測試與既有憑證處理見[發行說明](docs/RELEASE.md)。
 
 ## 依賴矩陣（目前原始碼基線）
 

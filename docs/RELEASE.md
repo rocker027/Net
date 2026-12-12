@@ -137,3 +137,30 @@ python3.12 -m venv /tmp/net-docs-venv
 所有 job 的 `GITHUB_TOKEN` 都只有 `contents: read`。舊的 `main.yml` 文件部署流程已移除；日後需要對外發布時，再依這個 fork 的版本與發布位置另行設計。若倉庫的 branch protection／ruleset 綁定舊的 `build` 或 `ci` 名稱，請核對並更新所需檢查。
 
 執行成功後，可在 GitHub Actions 該次執行頁面的 Artifacts 下載 `android-builds`、`unit-test-reports` 與 `documentation`。本機驗證不代表 GitHub runner 已驗證；提交推送後仍需確認 Actions 結果。
+
+## sample 的簽署與發行檢查
+
+Debug 使用 Android 標準開發金鑰。Release 預設不簽署。需要簽署時，請用本機私密環境或 CI 的機密管理服務同時提供下列四個環境變數。部分設定會使建置失敗。
+
+| 環境變數 | 用途 |
+| --- | --- |
+| `NET_SAMPLE_STORE_FILE` | 專案外的金鑰庫路徑，建議使用絕對路徑 |
+| `NET_SAMPLE_STORE_PASSWORD` | 金鑰庫密碼 |
+| `NET_SAMPLE_KEY_ALIAS` | 金鑰別名 |
+| `NET_SAMPLE_KEY_PASSWORD` | 金鑰密碼 |
+
+舊版曾將簽署資料和範例 API 憑證納入版控。移除追蹤不會清除 Git 歷史。發布前請由憑證持有人確認共用範圍，依發行平台規則安排輪替，不要再次使用已暴露的憑證。
+
+在沒有設定簽署環境變數的乾淨環境，使用 JDK 11、Android SDK 33 及 Build Tools 30.0.3 驗證。
+
+```sh
+python3 tools/check_security.py
+./gradlew :net:testDebugUnitTest :sample:testDebugUnitTest :sample:testReleaseUnitTest
+python3 sample/regression/refresh-token/run.py
+./gradlew :net:lintDebug :net:lintRelease :sample:lintDebug :sample:lintRelease :sample:verifyReleaseDependencies
+./gradlew :net:assembleRelease :sample:assembleDebug :sample:assembleRelease
+python3 tools/check_security.py --artifacts
+python3 tools/check_integration.py
+```
+
+最後一項檢查在暫存目錄內驗證 AAR 合併、未簽署與部分設定，以及完整的臨時測試簽章。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`，並完成前述建置以準備離線依賴。

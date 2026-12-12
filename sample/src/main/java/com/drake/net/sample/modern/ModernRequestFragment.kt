@@ -81,7 +81,7 @@ private fun RequestDemo(mvvm: DemoMvvmViewModel, mvi: DemoMviViewModel) {
                     Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
                 }
             }
-            Text("所有 API 由本机 MockWebServer 回应，无需外网。先点慢请求，再点成功，可验证旧请求取消。")
+            Text("示例 API 由本机回应，无需外网。先点慢请求，再点成功，可验证旧请求取消。")
             DemoScenario.values().forEach { scenario ->
                 Button(
                     modifier = Modifier.fillMaxWidth(),

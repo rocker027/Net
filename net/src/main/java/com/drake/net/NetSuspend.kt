@@ -9,6 +9,8 @@ package com.drake.net
 import com.drake.net.request.BaseRequest
 import com.drake.net.request.BodyRequest
 import com.drake.net.request.UrlRequest
+import com.drake.net.response.closeOnConversionFailure
+import okhttp3.Response
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -107,10 +109,19 @@ suspend inline fun <reified T> netPatch(
 internal suspend inline fun <reified T, R : BaseRequest> awaitNetRequest(
     noinline create: () -> R,
     noinline block: (R.() -> Unit)?
-): T = withContext(Dispatchers.IO) {
-    coroutineContext.ensureActive()
-    create().apply {
-        setGroup(coroutineContext[CoroutineExceptionHandler])
-        block?.invoke(this)
-    }.awaitExecute<T>()
+): T {
+    // withContext 回到呼叫端前仍可能被取消。交付成功後才由呼叫端負責關閉。
+    var pending: Response? = null
+    try {
+        return withContext(Dispatchers.IO) {
+            coroutineContext.ensureActive()
+            create().apply {
+                setGroup(coroutineContext[CoroutineExceptionHandler])
+                block?.invoke(this)
+            }.awaitExecute<T>().also { pending = it as? Response }
+        }
+    } catch (failure: Throwable) {
+        pending?.closeOnConversionFailure(failure)
+        throw failure
+    }
 }

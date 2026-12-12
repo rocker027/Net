@@ -1,94 +1,26 @@
-以下两种日志插件
+# 網路日誌
 
-| [Okhttp Profiler](https://github.com/itkacher/OkHttpProfiler) | [Profiler](https://developer.android.com/studio/profile/network-profiler?hl=zh-cn) |
-| ------------------------------------------------------------ | ------------------------------------------------------------ |
-| 列表显示                                                     | 动态曲线图                                                   |
-| 添加`LogRecordInterceptor`拦截器                               | 默认记录所有OkHttp的请求                                       |
-| 原理是插件捕获LogCat日志, 线上环境需关闭                     | 无法捕获启动一瞬间的请求                                     |
+預設關閉 `NetConfig.debug`。以 `setDebug(true)` 開啟時，`Net.debug(Throwable)` 只記錄例外類別與發生位置。直接傳入字串或物件也只會記錄型別與呼叫位置。例外訊息、完整堆疊和原因鏈可能包含登入值或網址，應在受控環境使用除錯器檢查。
 
-## LogRecordInterceptor
+## 啟用請求摘要
 
-添加日志拦截器
-
-```kotlin hl_lines="2"
+```kotlin
 NetConfig.initialize(Api.HOST, this) {
+    setDebug(BuildConfig.DEBUG)
     addInterceptor(LogRecordInterceptor(BuildConfig.DEBUG))
 }
 ```
 
-| 构造参数 | 描述 |
-|-|-|
-| enabled | 是否启用日志 |
-| requestByteCount | 请求日志信息最大字节数, 默认1MB |
-| responseByteCount | 响应日志信息最大字节数, 默认4MB |
+請求摘要與例外日誌可分別控制。`LogRecordInterceptor` 只在攔截器的 `enabled` 與 `LogRecorder.enabled` 同時開啟時執行。把 `LogRecorder.enabled` 設為 `false` 可停用所有內建請求摘要，停用期間也不會呼叫預覽函式。
 
-此时仅LogCat输出日志, 要预览请安装插件
+| 位置 | 內建日誌內容 |
+| --- | --- |
+| 請求 | 關聯編號、時間、標準方法與協定 |
+| 回應 | 狀態碼和經過時間 |
+| 例外 | 固定失敗提示，不輸出原始文字 |
 
-## 安装插件
+## 從舊版遷移
 
-### 1. 安装插件
-在插件市场搜索: "`Okhttp Profiler`"
+內建記錄器不讀取請求和回應內容，不記錄完整網址、標頭、表單、multipart 或二進位內容。舊的 `requestByteCount`、`responseByteCount` 只限制省略提示，設為 `-1` 也不會顯示原文。直接使用 `LogRecorder.recordRequest`、`recordResponse`、`recordException` 也遵守相同規則。若使用 Profiler 外掛，能看到的欄位會減少。
 
-<img src="https://i.loli.net/2021/08/14/pmld3qn49Xozvbx.png" width="100%"/>
-
-
-### 2. 打开窗口
-安装以后在AndroidStudio右下角打开窗口
-
-<img src="https://i.loli.net/2021/08/14/p2r7o3tqlUSnCms.png" width="80%"/>
-
-!!! warning "不显示日志"
-    请在请求前确保有打开过插件窗口, 如果依然不显示可以反复打开/关闭窗口
-
-    每次AS更新可能要该插件作者适配, 发现无效请[反馈给作者更新](https://github.com/itkacher/OkHttpProfiler/issues)
-
-
-
-
-使用效果
-
-<img src="https://i.loli.net/2021/08/14/Uo9G3wXuv5VFTgn.png" width="100%"/>
-
-| 标题 | 描述 |
-|-|-|
-| Device | 选择调试设备 |
-| Process | 选择展示记录的进程 |
-| <img src="https://i.loli.net/2021/08/14/QozLn48B12MI37E.png" width="10%"/> 抓取 | 一般情况不需要使用, 假设没有及时更新请点击图标 |
-| <img src="https://i.loli.net/2021/08/14/hy8Kkwmpc5CGxlu.png" width="10%"/> 清空 | 清空记录 |
-
-
-## 自定义日志
-
-继承`LogRecordInterceptor`复写函数实现自定义
-
-1. 复写`getRequestLog`返回请求参数
-2. 复写`getResponseLog`返回响应参数
-
-初始化时添加自己的拦截器
-
-```kotlin
-NetConfig.initialize(Api.HOST, this) {
-    addInterceptor(MyLogRecordInterceptor(BuildConfig.DEBUG))
-}
-```
-
-## 日志过滤
-
-<img src="https://i.loli.net/2021/08/14/EG7yZYqa86ezMTC.png" width="350"/>
-
-不想网络日志影响其他日志查看, 可以添加`OKPREL_`为日志折叠规则
-<img src="https://i.loli.net/2021/08/14/KH3wcgk5AFYDeXd.png" width="100%"/>
-
-
-## 其他网络框架
-
-`LogRecordInterceptor`属于OkHttp拦截器, 其他网络请求框架也可以使用
-
-或者直接使用`LogRecorder`输出日志
-
-| LogRecorder | 描述 |
-|-|-|
-| generateId | 产生一个唯一标识符, 用于判断为同一网络请求 |
-| recordRequest | 记录请求信息 |
-| recordResponse | 记录响应信息 |
-| recordException | 记录请求异常信息 |
+自行覆寫預覽、直接寫 Logcat 或使用第三方攔截器時，請避免讀取一次性、雙工或大型內容，也不要傳入任何憑證。直接呼叫 `RequestBody.peekBytes` 會執行 `writeTo`，只適合可重播的內容。指定 `-1` 會讀完整份資料。

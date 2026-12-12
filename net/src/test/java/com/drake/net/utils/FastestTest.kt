@@ -1,6 +1,11 @@
 package com.drake.net.utils
 
+import com.drake.net.Net
 import com.drake.net.NetConfig
+import okhttp3.Response
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import java.util.concurrent.TimeUnit
 import com.drake.net.request.group
 import com.drake.net.transform.DeferredTransform
 import com.drake.net.transform.transform
@@ -179,6 +184,46 @@ class FastestTest {
             NetConfig.runningCalls.remove(unrelatedReference)
             matching.cancel()
             unrelated.cancel()
+        }
+    }
+
+    @Test
+    fun groupedWinnerRetainsTheOriginalReadableStream(): Unit = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("winner").setBodyDelay(500, TimeUnit.MILLISECONDS))
+            val group = Any()
+            val winner = Net.get(server.url("/").toString()) { setGroup(group) }.execute<Response>()
+            winner.use {
+                assertEquals(1, Net.getRequestByGroup(group).size)
+                val delivered = fastest(listOf(CompletableDeferred(winner)), group)
+                assertTrue(winner === delivered)
+                assertEquals("winner", delivered.body?.string())
+            }
+            assertTrue(Net.getRequestByGroup(group).isEmpty())
+        }
+    }
+
+    @Test
+    fun transformedWinnerKeepsItsStreamAndCancelsOnlyOtherCallsInTheGroup(): Unit = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("winner").setBodyDelay(300, TimeUnit.MILLISECONDS))
+            val group = Any()
+            val client = OkHttpClient()
+            val other = client.newCall(Request.Builder().url(server.url("/other")).apply { this.group = group }.build())
+            val reference = WeakReference(other)
+            NetConfig.runningCalls.add(reference)
+            try {
+                val winner = Net.get(server.url("/winner").toString()) { setGroup(group) }.execute<Response>()
+                winner.use {
+                    val result = fastest(listOf(CompletableDeferred(winner).transform { it.newBuilder().build() }), group)
+                    assertTrue(other.isCanceled())
+                    assertEquals("winner", result.body?.string())
+                }
+                assertTrue(Net.getRequestByGroup(group).isEmpty())
+            } finally {
+                NetConfig.runningCalls.remove(reference)
+                other.cancel()
+            }
         }
     }
 

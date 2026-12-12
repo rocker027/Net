@@ -66,7 +66,7 @@ object NetConfig {
     internal var forceCache: ForceCache? = null
 
     /** 是否启用日志 */
-    var debug = true
+    var debug = false
 
     /** 网络异常日志的标签 */
     var TAG = "NET_LOG"

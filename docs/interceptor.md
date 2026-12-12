@@ -1,66 +1,21 @@
-根据使用场景选择
+# 攔截器
 
-1. `Interceptor`: 支持三方OkHttp拦截器组件, 允许修改请求/响应信息, 可以转发请求
-2. `RequestInterceptor`: Net独有的轻量级拦截器, 允许修改全局请求头/请求参数, 无法转发请求
-<br>
+`RequestInterceptor` 在 Net 建立請求前執行，適合加入非敏感的固定參數。OkHttp 的應用層攔截器可處理回應或重送。網路層攔截器在每次實際傳送時執行，適合逐跳驗證登入標頭的目的地。
 
-!!! Failure "禁止无效封装"
-    不应为全局参数/加密等封装请求方法, 应自定义拦截器/转换器来实现, [常见拦截器示例](https://github.com/liangjingkanji/Net/tree/master/sample/src/main/java/com/drake/net/sample/interceptor)
+## 限制登入標頭
 
-
-
-## 拦截器
-
-添加拦截器
+請在每一跳先移除舊標頭，再比對協定、完整主機名稱和有效埠。子網域、不同埠及 HTTP 都不應自動繼承登入資訊。需要限制整個請求的目的地時，另見[初始 URL 驗證](config.md)。
 
 ```kotlin
 NetConfig.initialize(Api.HOST, this) {
-    addInterceptor(RefreshTokenInterceptor())
+    addNetworkInterceptor(GlobalHeaderInterceptor())
 }
 ```
 
-以下是使用 `token` 請求標頭的續期範例。它不會自動安裝至 sample；應用程式需依自己的登入協定接入。第一次 401 回應在刷新前關閉，刷新成功後重建 Request，才會送出新 token。此範例只重試原請求一次。
+sample 的 `GlobalHeaderInterceptor` 只在已登入、值有效且符合指定 HTTPS 來源時加入當下的 `token`。Debug 本機服務使用回環 HTTP，不會收到這個標頭。Release 的本機示範直接在應用程式內回應。
 
-```kotlin
-class RefreshTokenInterceptor : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
-        val response = chain.proceed(request)
-        return synchronized(RefreshTokenInterceptor::class.java) {
-            if (response.code == 401 && UserConfig.isLogin && !request.url.encodedPath.contains(Api.Token)) {
-                response.close() // 釋放這次不再交回呼叫端的 401 回應
-                val tokenInfo = Net.get(Api.Token).execute<TokenModel>() // 同步请求token
-                if (tokenInfo.isExpired) {
-                    // token过期抛出异常, 由全局错误处理器处理, 在其中可以跳转到登陆界面提示用户重新登陆
-                    throw ResponseException(response, "登录状态失效")
-                } else {
-                    UserConfig.token = tokenInfo.token
-                }
-                val retryRequest = request.newBuilder()
-                    .header("token", tokenInfo.token)
-                    .build()
-                chain.proceed(retryRequest)
-            } else {
-                response
-            }
-        }
-    }
-}
-```
+## 選用的刷新示例
 
-## 请求拦截器
+sample 沒有自動啟用 `RefreshTokenInterceptor`。若接入自己的登入協定，必須同時保留前述網路層檢查。範例只對可信來源、已登入、沒有內容的 GET 或 HEAD 處理 401，排除刷新端點。第一次回應在刷新前關閉，成功時最多重送一次。登入失效、刷新期間登入值變更或刷新失敗時不重送。
 
-轻量级拦截器(`RequestInterceptor`), 其Api更适合添加全局请求头/参数
-
-```kotlin
-NetConfig.initialize(Api.HOST, this) {
-    setRequestInterceptor(object : RequestInterceptor {
-        override fun interceptor(request: BaseRequest) {
-            request.param("client", "Net")
-            request.setHeader("token", "123456")
-        }
-    })
-}
-```
-
-可以看出`setRequestInterceptor`仅支持一个, `addInterceptor`支持多个拦截器
+正式應用程式還需合併並行刷新，檢查工作階段與帳號是否已切換，並決定哪些操作可安全重送。請參閱[整合指南](INTEGRATION.md)。

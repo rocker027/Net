@@ -24,6 +24,7 @@
 
 package com.drake.net.internal
 
+import com.drake.net.response.closeOnConversionFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -52,25 +53,33 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 回傳型別為 [Response] 時，body 在本函式返回後才讀取，不在綁定範圍內。
  */
 @PublishedApi
-internal suspend fun <R> Call.executeCancellable(convert: (Response) -> R): R = coroutineScope {
-    val finished = AtomicBoolean(false)
-    val watcher = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
-        try {
-            awaitCancellation()
-        } finally {
-            // 正常完成後 watcher 也會被取消，此時不能再取消 Call
-            if (!finished.get()) this@executeCancellable.cancel()
-        }
-    }
+internal suspend fun <R> Call.executeCancellable(convert: (Response) -> R): R {
+    var pending: Response? = null
     try {
-        convert(execute())
-    } catch (e: Throwable) {
-        if (e !is CancellationException && (!isActive || isCanceled())) {
-            throw CancellationException("Call canceled", e)
+        return coroutineScope {
+            val finished = AtomicBoolean(false)
+            val watcher = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    // 正常完成後 watcher 也會被取消，此時不能再取消 Call
+                    if (!finished.get()) this@executeCancellable.cancel()
+                }
+            }
+            try {
+                convert(execute()).also { pending = it as? Response }
+            } catch (e: Throwable) {
+                if (e !is CancellationException && (!isActive || isCanceled())) {
+                    throw CancellationException("Call canceled", e)
+                }
+                throw e
+            } finally {
+                finished.set(true)
+                watcher.cancel()
+            }
         }
-        throw e
-    } finally {
-        finished.set(true)
-        watcher.cancel()
+    } catch (failure: Throwable) {
+        pending?.closeOnConversionFailure(failure)
+        throw failure
     }
 }

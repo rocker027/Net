@@ -62,13 +62,13 @@ class RequestReplayTest {
     }
 
     @Test
-    fun ordinaryBodiesAndMultipartFieldsRemainReadableInLogs() {
+    fun defaultLoggerDoesNotExposeBodiesOrMultipartFields() {
         val body = CountingBody(Mode.ORDINARY)
         val logger = ExposedLogger()
 
-        assertEquals("payload", logger.preview(request(body)))
-        assertEquals("field=payload", logger.preview(request(multipart(body))))
-        assertEquals(2, body.writes)
+        assertTrue(logger.preview(request(body)).orEmpty().contains("payload").not())
+        assertTrue(logger.preview(request(multipart(body))).orEmpty().contains("payload").not())
+        assertEquals(0, body.writes)
     }
 
     @Test
@@ -76,7 +76,8 @@ class RequestReplayTest {
         for (mode in listOf(Mode.ONE_SHOT, Mode.DUPLEX)) {
             for (shape in BodyShape.values()) {
                 val body = CountingBody(mode)
-                val chain = SendingChain(request(shape.wrap(body)))
+                val wrapped = shape.wrap(body)
+                val chain = SendingChain(request(wrapped).newBuilder().put(wrapped).build())
 
                 RetryInterceptor(3).intercept(chain).use { response ->
                     assertEquals(503, response.code)
@@ -112,7 +113,7 @@ class RequestReplayTest {
     }
 
     @Test
-    fun ordinaryBodyStillLogsAndRetriesThroughRealHttp() {
+    fun retryablePutWritesOncePerActualAttemptWithoutPreview() {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(503).setBody("unavailable"))
             server.enqueue(MockResponse().setBody("success"))
@@ -121,16 +122,43 @@ class RequestReplayTest {
                 .addInterceptor(LogRecordInterceptor(true))
                 .addInterceptor(RetryInterceptor(3))
                 .build()
-            val request = request(body).newBuilder().url(server.url("/")).build()
+            val request = request(body).newBuilder().url(server.url("/")).put(body).build()
 
             client.newCall(request).execute().use { response ->
                 assertEquals("success", response.body?.string())
             }
             assertEquals(2, server.requestCount)
-            assertEquals(3, body.writes)
+            assertEquals(2, body.writes)
             repeat(2) {
                 assertEquals("payload", requireNotNull(server.takeRequest(1, TimeUnit.SECONDS)).body.readUtf8())
             }
+        }
+    }
+
+    @Test
+    fun unsafeMethodsAndPermanentFailuresAreNotRetried() {
+        for ((method, code) in listOf("POST" to 400, "POST" to 503, "PATCH" to 503,
+            "GET" to 400, "GET" to 401, "GET" to 404, "GET" to 429, "GET" to 501)) {
+            MockWebServer().use { server ->
+                repeat(4) { server.enqueue(MockResponse().setResponseCode(code).setBody("failed")) }
+                val client = OkHttpClient.Builder().addInterceptor(RetryInterceptor()).build()
+                val body = if (method == "GET") null else CountingBody(Mode.ORDINARY)
+                val request = Request.Builder().url(server.url("/")).method(method, body).build()
+                client.newCall(request).execute().use { assertEquals(code, it.code) }
+                assertEquals("$method $code", 1, server.requestCount)
+            }
+        }
+    }
+
+    @Test
+    fun retryAfterPreventsImmediateResend() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "60"))
+            server.enqueue(MockResponse())
+            val client = OkHttpClient.Builder().addInterceptor(RetryInterceptor()).build()
+            val request = Request.Builder().url(server.url("/")).build()
+            client.newCall(request).execute().use { assertEquals(503, it.code) }
+            assertEquals(1, server.requestCount)
         }
     }
 

@@ -37,6 +37,48 @@ class PersistentCookieJarTest {
         context.deleteDatabase(databaseName)
     }
 
+    private fun sessionJar() = PersistentCookieJar(context, databaseName, persistSessionCookies = false)
+
+    @Test
+    fun sessionModeDoesNotRestoreSessionCookiesOrDisplacedPersistentValues() {
+        val secure = sessionJar()
+        secure.saveFromResponse(origin, listOf(cookie("sid=remembered; Max-Age=3600; Path=/"),
+            cookie("keep=safe; Max-Age=3600; Path=/")))
+        secure.saveFromResponse(origin, listOf(cookie("sid=session; Path=/; Secure")))
+        assertEquals(setOf("session", "safe"), values(secure, origin.toString()).toSet())
+        assertEquals(listOf("safe"), values(secure, "http://example.test/"))
+        assertEquals(listOf("safe"), values(sessionJar(), origin.toString()))
+        assertEquals(listOf("safe"), values(PersistentCookieJar(context, databaseName), origin.toString()))
+    }
+
+    @Test
+    fun sessionModePurgesOldSessionRowsAndPreservesOtherPaths() {
+        jar.saveFromResponse(origin, listOf(cookie("sid=legacy; Path=/"),
+            cookie("sid=admin; Path=/admin; Max-Age=3600")))
+        val secure = sessionJar()
+        assertEquals(listOf("admin"), values(secure, origin.toString()))
+        secure.saveFromResponse(origin, listOf(cookie("sid=new; Path=/")))
+        secure.saveFromResponse(origin, listOf(cookie("sid=; Max-Age=0; Path=/")))
+        assertEquals(listOf("admin"), values(secure, origin.toString()))
+        secure.saveFromResponse(origin, listOf(cookie("sid=volatile; Path=/admin")))
+        secure.saveFromResponse(origin, listOf(cookie("sid=persist; Path=/admin; Max-Age=3600")))
+        assertEquals(listOf("persist"), values(secure, origin.toString()))
+        assertEquals(listOf("persist"), values(sessionJar(), origin.toString()))
+    }
+
+    @Test
+    fun memoryCookiesRespectOriginPathAndLogout() {
+        val secure = sessionJar()
+        val sibling = "https://sub.example.test/admin".toHttpUrl()
+        secure.addAll(origin, listOf(cookie("sid=local; Path=/admin"), cookie("share=shared; Domain=example.test; Path=/")))
+        assertEquals(listOf("shared"), values(secure, sibling.toString()))
+        assertEquals(listOf("shared"), values(secure, "https://example.test/public"))
+        secure.remove(sibling, "share")
+        assertEquals(listOf("local"), values(secure, origin.toString()))
+        secure.clear()
+        assertTrue(secure.getAll(origin).isEmpty())
+    }
+
     @Test
     fun secureCookieIsOnlySentOverHttpsAndToItsMatchingPath() {
         jar.saveFromResponse(origin, listOf(cookie("sid=secure; Path=/admin; Secure")))

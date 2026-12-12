@@ -93,6 +93,7 @@ object NetOkHttpInterceptor : Interceptor {
             val respBody = response.body?.toNetResponseBody(request.tagOf<NetTag.DownloadListeners>()) {
                 removeRunningCall(chain)
             }
+            respBody?.ownerCall = chain.call()
             response = response.newBuilder().body(respBody).build()
             return response
         } catch (e: CancellationException) {

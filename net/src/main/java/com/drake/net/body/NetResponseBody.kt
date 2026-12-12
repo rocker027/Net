@@ -26,6 +26,7 @@ package com.drake.net.body
 import android.os.SystemClock
 import com.drake.net.component.Progress
 import com.drake.net.interfaces.ProgressListener
+import okhttp3.Call
 import okhttp3.MediaType
 import okhttp3.ResponseBody
 import okio.*
@@ -38,6 +39,9 @@ class NetResponseBody(
     private val progressListeners: ConcurrentLinkedQueue<ProgressListener>? = null,
     private val complete: (() -> Unit)? = null
 ) : ResponseBody() {
+
+    /** 讓分組競速保留仍在讀取中的勝出請求。 */
+    internal var ownerCall: Call? = null
 
     private val completed = AtomicBoolean(false)
     private val progress = Progress()
@@ -58,6 +62,7 @@ class NetResponseBody(
 
     private fun completeOnce(failure: Throwable? = null) {
         if (!completed.compareAndSet(false, true)) return
+        ownerCall = null
         try {
             complete?.invoke()
         } catch (completionFailure: Throwable) {
@@ -83,13 +88,13 @@ class NetResponseBody(
         override fun read(sink: Buffer, byteCount: Long): Long {
             try {
                 val bytesRead = super.read(sink, byteCount)
+                if (bytesRead > 0) readByteCount += bytesRead
                 if (!progressListeners.isNullOrEmpty()) {
-                    readByteCount += if (bytesRead != -1L) bytesRead else 0
                     val currentElapsedTime = SystemClock.elapsedRealtime()
                     // 監聽器共用同一個累計 progress：先固定本次狀態，避免第一個監聽器設定 finish 後其餘監聽器收不到完成事件；回呼交出快照
                     val wasFinished = progress.finish
                     val reachedEnd = readByteCount == contentLength || bytesRead == -1L
-                    progressListeners.forEach { progressListener ->
+                    for (progressListener in progressListeners) {
                         progressListener.intervalByteCount += if (bytesRead != -1L) bytesRead else 0
                         val currentInterval = currentElapsedTime - progressListener.elapsedTime
                         if (!wasFinished && (reachedEnd || currentInterval >= progressListener.interval)) {

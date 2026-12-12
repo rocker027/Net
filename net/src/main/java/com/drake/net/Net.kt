@@ -29,6 +29,7 @@ package com.drake.net
 import android.util.Log
 import com.drake.net.interfaces.ProgressListener
 import com.drake.net.request.*
+import okhttp3.Call
 import okhttp3.Request
 
 object Net {
@@ -239,7 +240,9 @@ object Net {
      * @see com.drake.net.request.BaseRequest.setGroup
      */
     @JvmStatic
-    fun cancelGroup(group: Any?): Boolean {
+    fun cancelGroup(group: Any?): Boolean = cancelGroupExcept(group, null)
+
+    internal fun cancelGroupExcept(group: Any?, winner: Call?): Boolean {
         if (group == null) return false
         val iterator = NetConfig.runningCalls.iterator()
         var hasCancel = false
@@ -249,7 +252,7 @@ object Net {
                 iterator.remove()
                 continue
             }
-            if (group == call.request().group) {
+            if (call !== winner && group == call.request().group) {
                 call.cancel()
                 iterator.remove()
                 hasCancel = true
@@ -367,21 +370,16 @@ object Net {
 
     //<editor-fold desc="日志">
     /**
-     * 输出异常日志
-     * @param message 如果非[Throwable]则会自动追加代码位置(文件:行号)
+     * 記錄類別與程式位置。避免將訊息、請求內容或完整原因鏈寫入 Logcat。
+     * @param message 例外使用堆疊首個位置，其他物件使用呼叫位置。
      * @see NetConfig.debug
      */
     @JvmStatic
     fun debug(message: Any) {
-        if (NetConfig.debug) {
-            val adjustMessage = if (message is Throwable) {
-                message.stackTraceToString()
-            } else {
-                val occurred = Throwable().stackTrace.getOrNull(1)?.run { " (${fileName}:${lineNumber})" } ?: ""
-                message.toString() + occurred
-            }
-            Log.d(NetConfig.TAG, adjustMessage)
-        }
+        if (!NetConfig.debug) return
+        val location = if (message is Throwable) message.stackTrace.firstOrNull()
+        else Throwable().stackTrace.getOrNull(1)
+        Log.d(NetConfig.TAG, message.javaClass.name + (location?.let { " at $it" } ?: ""))
     }
     //</editor-fold>
 }

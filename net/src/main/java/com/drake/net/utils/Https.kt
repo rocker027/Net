@@ -24,55 +24,48 @@
 package com.drake.net.utils
 
 import com.drake.net.Net
+import okhttp3.OkHttpClient
 import java.io.IOException
 import java.io.InputStream
 import java.security.KeyStore
-import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
-import java.security.cert.X509Certificate
 import javax.net.ssl.*
 
 
 object Https {
+    @Deprecated("Use OkHttp's default hostname verifier")
+    var UnSafeHostnameVerifier: HostnameVerifier = OkHttpClient().hostnameVerifier
 
-    /**
-     * 此类是用于主机名验证的基接口。 在握手期间，如果 URL 的主机名和服务器的标识主机名不匹配，
-     * 则验证机制可以回调此接口的实现程序来确定是否应该允许此连接。策略可以是基于证书的或依赖于其他验证方案。
-     * 当验证 URL 主机名使用的默认规则失败时使用这些回调。如果主机名是可接受的，则返回 true
-     */
-    var UnSafeHostnameVerifier = HostnameVerifier { _, _ -> true }
+    @Deprecated("Use the platform trust manager or configure explicit certificates")
+    var UnSafeTrustManager: X509TrustManager = platformTrustManager()
+}
 
-    /**
-     * 为了解决客户端不信任服务器数字证书的问题，网络上大部分的解决方案都是让客户端不对证书做任何检查，
-     * 这是一种有很大安全漏洞的办法
-     */
-    var UnSafeTrustManager: X509TrustManager = object : X509TrustManager {
-        @Throws(CertificateException::class)
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {
-        }
-
-        @Throws(CertificateException::class)
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
-        }
-
-        override fun getAcceptedIssuers(): Array<X509Certificate> {
-            return arrayOf()
-        }
+internal fun platformTrustManager(): X509TrustManager {
+    val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+    factory.init(null as KeyStore?)
+    return checkNotNull(chooseTrustManager(factory.trustManagers)) {
+        "No platform X509TrustManager available"
     }
 }
 
 internal fun prepareKeyManager(bksFile: InputStream?, password: String?): Array<KeyManager>? {
-    try {
-        if (bksFile == null || password == null) return null
-        val clientKeyStore = KeyStore.getInstance("BKS")
-        clientKeyStore.load(bksFile, password.toCharArray())
-        val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
-        kmf.init(clientKeyStore, password.toCharArray())
-        return kmf.keyManagers
-    } catch (e: Exception) {
-        Net.debug(e)
+    if (bksFile == null && password == null) return null
+    require(bksFile != null && !password.isNullOrBlank()) {
+        "Both a client key store and password are required"
     }
-    return null
+    val secret = password.toCharArray()
+    try {
+        val store = KeyStore.getInstance("BKS")
+        store.load(bksFile, secret)
+        require(store.aliases().asSequence().any { store.isKeyEntry(it) && !store.getCertificateChain(it).isNullOrEmpty() }) {
+            "Client key store has no private key with a certificate chain"
+        }
+        val factory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
+        factory.init(store, secret)
+        return factory.keyManagers
+    } finally {
+        secret.fill('\u0000')
+    }
 }
 
 internal fun prepareTrustManager(vararg certificates: InputStream?): Array<TrustManager> {

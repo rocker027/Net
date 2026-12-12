@@ -162,7 +162,7 @@ abstract class BaseRequest {
             urlPending = false
             httpUrl = url.toHttpUrl().newBuilder()
         } catch (e: Exception) {
-            throw URLParseException(url, e)
+            throw URLParseException("Invalid HTTP URL", e)
         }
     }
 
@@ -216,10 +216,10 @@ abstract class BaseRequest {
         val builder = try {
             joined.toHttpUrl().newBuilder().also { urlPending = false }
         } catch (e: Throwable) {
-            if (strict) throw URLParseException(joined, e)
+            if (strict) throw URLParseException("Invalid HTTP URL", e)
             // .invalid 頂級域保證無法解析，即使佔位地址意外被送出也不會到達真實主機
             (PENDING_URL_BASE + path.orEmpty()).toHttpUrlOrNull()?.newBuilder()?.also { urlPending = true }
-                ?: throw URLParseException(joined, e)
+                ?: throw URLParseException("Invalid HTTP URL", e)
         }
         if (keepQuery) builder.encodedQuery(query)
         httpUrl = builder
@@ -510,7 +510,7 @@ abstract class BaseRequest {
     }
 
     /**
-     * 下载是否使用临时文件
+     * 下载默认使用临时文件，显式传入 false 才直接写入目标
      * 避免下载失败后覆盖同名文件或者无法判别是否已下载完整, 仅在下载完整以后才会显示为原有文件名
      * 临时文件在目标目录中使用每个请求独立的名称，下载完成后再移动到最终路径
      * 同一进程内并行下载会协调最终命名；跨进程写入同一目录需由调用方协调。

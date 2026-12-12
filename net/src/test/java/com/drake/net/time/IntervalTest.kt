@@ -1,5 +1,13 @@
 package com.drake.net.time
 
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.os.Bundle
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import org.robolectric.Robolectric
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -152,6 +160,60 @@ class IntervalTest {
         assertEquals(IntervalStatus.STATE_IDLE, interval.state)
         advanceBy(1_000)
         assertEquals(listOf(0L, 1L), ticks)
+    }
+
+    class TestFragment : Fragment() {
+        override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?) =
+            FrameLayout(inflater.context)
+    }
+
+    @Test fun fragmentIntervalStopsBeforeStartedAndRebindsToTheNextView() {
+        val host = Robolectric.buildActivity(FragmentActivity::class.java).setup().pause().stop()
+        val manager = host.get().supportFragmentManager
+        val fragment = TestFragment()
+        val timer = interval(0, mutableListOf()).life(fragment).start()
+        manager.beginTransaction().add(android.R.id.content, fragment).commitNowAllowingStateLoss()
+        repeat(2) { turn ->
+            if (turn > 0) {
+                manager.beginTransaction().attach(fragment).commitNowAllowingStateLoss()
+                timer.start()
+            }
+            val viewOwner = fragment.viewLifecycleOwner
+            assertEquals(Lifecycle.State.CREATED, viewOwner.lifecycle.currentState)
+            manager.beginTransaction().detach(fragment).commitNowAllowingStateLoss()
+            assertEquals(Lifecycle.State.DESTROYED, viewOwner.lifecycle.currentState)
+            assertEquals(IntervalStatus.STATE_IDLE, timer.state)
+        }
+        host.destroy()
+    }
+
+    @Test fun restartInFinishStartsFromZero() {
+        val ticks = mutableListOf<Long>()
+        val timer = Interval(end = 1, period = 1_000, unit = TimeUnit.MILLISECONDS)
+            .subscribe { ticks.add(it) }.finish { if (ticks.size == 2) start() }
+        intervals.add(timer)
+        timer.start()
+        scheduler.runCurrent()
+        advanceBy(1_000)
+        assertEquals(listOf(0L, 1L, 0L), ticks)
+        advanceBy(1_000)
+        assertEquals(listOf(0L, 1L, 0L, 1L), ticks)
+    }
+
+    @Test fun stopOnFinalTickCallsFinishOnce() = finishOnLastTick(listOf(1L)) { stop() }
+
+    @Test fun cancelOnFinalTickSkipsFinish() = finishOnLastTick(emptyList()) { cancel() }
+
+    private fun finishOnLastTick(expected: List<Long>, action: Interval.() -> Unit) {
+        val finishes = mutableListOf<Long>()
+        val timer = Interval(end = 1, period = 1_000, unit = TimeUnit.MILLISECONDS)
+            .subscribe { if (it == 1L) action() }.finish { finishes.add(it) }
+        intervals.add(timer)
+        timer.start()
+        scheduler.runCurrent()
+        advanceBy(1_000)
+        assertEquals(expected, finishes)
+        assertEquals(IntervalStatus.STATE_IDLE, timer.state)
     }
 
     private fun interval(initialDelay: Long, ticks: MutableList<Long>): Interval =

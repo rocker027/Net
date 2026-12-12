@@ -34,16 +34,48 @@ import okhttp3.HttpUrl
 
 /**
  * 持久化存储Cookie
+ * @param persistSessionCookies false 時，無到期日的 Cookie 僅在目前實例內有效。請勿混用不同模式共寫同一資料庫。
  * @param dbName 数据库名称, 设置多个名称可以让不同的客户端共享不同的cookies
  */
 class PersistentCookieJar(
     val context: Context,
     val dbName: String = "net_cookies",
+    private val persistSessionCookies: Boolean,
 ) : CookieJar {
+
+    /** 保留舊建構子的 JVM 簽章與跨啟動保存行為。 */
+    constructor(context: Context, dbName: String = "net_cookies") : this(context, dbName, true)
+
+    private data class Key(val name: String, val domain: String, val path: String)
+    private var session = mutableMapOf<Key, Cookie>()
+
+    private fun Cookie.key() = Key(name, domain, path)
+
+    private fun Cookie.visibleTo(host: String) =
+        host == domain || !hostOnly && host.endsWith(".$domain")
 
     private val sqlHelper: SQLiteOpenHelper = object : SQLiteOpenHelper(context, dbName, null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             createTable(db)
+        }
+
+        override fun onOpen(db: SQLiteDatabase) {
+            if (persistSessionCookies) return
+            // 模式切換時清理所有舊工作階段，包含尚未再次造訪的網域。
+            db.beginTransaction()
+            try {
+                db.rawQuery("SELECT rowid, origin, cookie FROM cookies", null).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val origin = originUrl(cursor.getString(1))
+                        if (origin == null || Cookie.parse(origin, cursor.getString(2))?.persistent != true) {
+                            db.delete("cookies", "rowid = ?", arrayOf(cursor.getString(0)))
+                        }
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -56,7 +88,7 @@ class PersistentCookieJar(
                         val origin = originUrl(cursor.getString(0)) ?: continue
                         val value = cursor.getString(1) ?: continue
                         val cookie = Cookie.parse(origin, value) ?: continue
-                        if (cookie.expiresAt > System.currentTimeMillis()) {
+                        if ((persistSessionCookies || cookie.persistent) && cookie.expiresAt > System.currentTimeMillis()) {
                             // 同一身份曾由多个 host 写入时，按最后一条可解析记录处理。
                             putCookie(db, origin, cookie)
                         } else {
@@ -74,12 +106,16 @@ class PersistentCookieJar(
      * 添加来源域名允许设置的 Cookie；身份由 name/domain/path 共同决定。
      */
     fun addAll(url: HttpUrl, cookies: List<Cookie>) {
-        transaction { db ->
-            cookies.forEach { cookie ->
-                val parsed = Cookie.parse(url, cookie.toString()) ?: return@forEach
+        update { db, pending ->
+            for (cookie in cookies) {
+                val parsed = Cookie.parse(url, cookie.toString()) ?: continue
                 // 手动 addAll 也不能让不相关的来源设置或删除其他域名的 Cookie。
-                if (parsed.domain != cookie.domain || parsed.hostOnly != cookie.hostOnly) return@forEach
-                if (parsed.expiresAt > System.currentTimeMillis()) {
+                if (parsed.domain != cookie.domain || parsed.hostOnly != cookie.hostOnly) continue
+                pending.remove(parsed.key())
+                if (!persistSessionCookies && !parsed.persistent) {
+                    db.delete("cookies", "name = ? AND domain = ? AND path = ?", identity(parsed))
+                    pending[parsed.key()] = parsed
+                } else if (parsed.expiresAt > System.currentTimeMillis()) {
                     putCookie(db, url, parsed)
                 } else {
                     db.delete("cookies", "name = ? AND domain = ? AND path = ?", identity(parsed))
@@ -92,8 +128,10 @@ class PersistentCookieJar(
      * 获取对该 host 可见的全部有效 Cookie，包含父域的 Domain Cookie。
      * 不按 path/secure 过滤；实际请求应使用 [loadForRequest]。
      */
+    @Synchronized
     fun getAll(url: HttpUrl): List<Cookie> = transaction { db ->
-        readCookies(db, url)
+        val saved = readCookies(db, url)
+        if (session.isEmpty()) saved else saved + session.values.filter { it.visibleTo(url.host) }
     }
 
     /**
@@ -115,7 +153,10 @@ class PersistentCookieJar(
      * 清除应用所有Cookie
      */
     fun clear() {
-        sqlHelper.writableDatabase.delete("cookies", null, null)
+        update { db, pending ->
+            db.delete("cookies", null, null)
+            pending.clear()
+        }
     }
 
     override fun loadForRequest(url: HttpUrl): List<Cookie> {
@@ -160,11 +201,12 @@ class PersistentCookieJar(
                 val value = cursor.getString(4)
                 // 必须按设置时的 host 解析，不能把 host-only Cookie 扩大到查询 host。
                 val cookie = origin?.let { Cookie.parse(it, value) }
-                if (cookie == null || cookie.expiresAt <= System.currentTimeMillis() ||
+                if (cookie == null || (!persistSessionCookies && !cookie.persistent) ||
+                    cookie.expiresAt <= System.currentTimeMillis() ||
                     cookie.name != name || cookie.domain != domain || cookie.path != path
                 ) {
                     db.delete("cookies", "name = ? AND domain = ? AND path = ? AND cookie = ?", arrayOf(name, domain, path, value))
-                } else if (url.host == domain || !cookie.hostOnly && url.host.endsWith(".$domain")) {
+                } else if (cookie.visibleTo(url.host)) {
                     cookies.add(cookie)
                 }
             }
@@ -173,10 +215,13 @@ class PersistentCookieJar(
     }
 
     private fun removeCookies(url: HttpUrl, name: String?) {
-        transaction { db ->
-            readCookies(db, url).filter { name == null || it.name == name }.forEach { cookie ->
-                db.delete("cookies", "name = ? AND domain = ? AND path = ?", identity(cookie))
+        update { db, pending ->
+            for (cookie in readCookies(db, url)) {
+                if (name == null || cookie.name == name) {
+                    db.delete("cookies", "name = ? AND domain = ? AND path = ?", identity(cookie))
+                }
             }
+            pending.values.removeAll { it.visibleTo(url.host) && (name == null || it.name == name) }
         }
     }
 
@@ -186,6 +231,14 @@ class PersistentCookieJar(
         host?.let { HttpUrl.Builder().scheme("https").host(it).build() }
     } catch (_: IllegalArgumentException) {
         null
+    }
+
+    // 僅在 SQLite 提交成功後切換記憶體狀態，避免部分成功。
+    @Synchronized
+    private fun update(block: (SQLiteDatabase, MutableMap<Key, Cookie>) -> Unit) {
+        val pending = session.toMutableMap()
+        transaction { db -> block(db, pending) }
+        session = pending
     }
 
     private fun <T> transaction(block: (SQLiteDatabase) -> T): T {

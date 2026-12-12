@@ -1,11 +1,7 @@
 package com.drake.net.sample.modern
 
 import com.drake.net.netGet
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import java.util.concurrent.TimeUnit
+import com.drake.net.sample.constants.Api
 
 enum class DemoScenario { SUCCESS, HTTP_ERROR, SLOW }
 
@@ -14,18 +10,8 @@ fun interface DemoRepository {
     suspend fun load(scenario: DemoScenario): String
 }
 
-/** 每次请求独占本机服务；成功、失败和协程取消都会关闭服务。 */
+/** 共用本機示範服務，保留 HTTP 狀態、延遲與取消情境。 */
 class LocalDemoRepository : DemoRepository {
-    override suspend fun load(scenario: DemoScenario): String = withContext(Dispatchers.IO) {
-        MockWebServer().use { server ->
-            server.enqueue(
-                MockResponse()
-                    .setResponseCode(if (scenario == DemoScenario.HTTP_ERROR) 503 else 200)
-                    .setBody(if (scenario == DemoScenario.SLOW) "慢请求结果" else "本机 API 请求成功")
-                    .setBodyDelay(if (scenario == DemoScenario.SLOW) 2L else 0L, TimeUnit.SECONDS)
-            )
-            server.start()
-            netGet<String>(server.url("/demo").toString())
-        }
-    }
+    override suspend fun load(scenario: DemoScenario): String =
+        netGet("${Api.MODERN}?scenario=${scenario.name}")
 }

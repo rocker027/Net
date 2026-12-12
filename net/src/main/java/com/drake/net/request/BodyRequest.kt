@@ -123,7 +123,7 @@ open class BodyRequest : BaseRequest() {
     }
 
     fun param(name: String, value: List<File?>?) {
-        value?.forEach { file ->
+        for (file in value.orEmpty()) {
             param(name, file)
         }
     }
@@ -189,7 +189,7 @@ open class BodyRequest : BaseRequest() {
             try {
                 val parts = partBody.build()
                 val combined = MultipartBody.Builder(parts.boundary).setType(mediaType)
-                parts.parts.forEach { combined.addPart(it) }
+                for (part in parts.parts) combined.addPart(part)
                 for (i in 0 until form.size) {
                     val name = form.name(i)
                     val value = form.value(i)

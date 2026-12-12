@@ -2,12 +2,16 @@
 
 ```kotlin
 NetConfig.initialize(Api.HOST, this) {
-    // 添加持久化Cookie
-    cookieJar(PersistentCookieJar(this@App))
+    // 登入工作階段不落盤，含有效期限的 Cookie 仍會保存。
+    cookieJar(PersistentCookieJar(this@App, persistSessionCookies = false))
 }
 ```
 
-可以手动增删Cookie
+舊建構子預設保留原有行為，會把 Session Cookie 寫入 SQLite。建議新專案明確使用 `persistSessionCookies = false`。沒有有效期限的 Cookie 只由目前實例持有，重建實例後失效。首次開啟資料庫時會移除舊版保存的 Session Cookie。相同身分的持久與工作階段 Cookie 互相替換，過期或登出清除後不會恢復舊值。
+
+每個帳號請共用一個實例，避免不同模式共寫同一資料庫。需要隔離時使用不同的 `dbName`。SQLite 內的持久資料不會自動加密，請依敏感度設定 App 的備份與裝置轉移規則。
+
+## 管理 Cookie
 
 | PersistentCookieJar | 描述 |
 |-|-|
@@ -24,7 +28,7 @@ NetConfig.initialize(Api.HOST, this) {
 
 資料庫從 v1 升到 v2 時，會在同一交易內依 `rowid` 順序處理舊資料。相同 `name`、`domain`、`path` 的身分，以最後一筆可解析紀錄為準。有效紀錄會寫入，較新的已過期紀錄則刪除先前搬入的同身分 Cookie，避免舊值重新生效。無法解析的紀錄略過。
 
-舊版已覆寫掉的 Cookie 無法由遷移復原。Session Cookie 仍沿用既有行為寫入資料庫。
+舊版已覆寫掉的 Cookie 無法由遷移復原。
 
 ## 清除 Cookie
 

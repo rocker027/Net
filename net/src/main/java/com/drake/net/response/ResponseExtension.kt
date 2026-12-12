@@ -33,6 +33,7 @@ import com.drake.net.request.*
 import com.drake.net.tag.NetTag
 import com.drake.net.utils.md5
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okio.buffer
 import okio.sink
 import java.io.File
@@ -149,7 +150,9 @@ fun Response.file(): File? {
                         intervalByteCount = fileSize
                         finish = true
                     }
-                    request.tagOf<NetTag.DownloadListeners>()?.forEach { it.onProgress(progress.snapshot()) }
+                    for (listener in request.tagOf<NetTag.DownloadListeners>().orEmpty()) {
+                        listener.onProgress(progress.snapshot())
+                    }
                     return@use requestedFile
                 }
             }
@@ -164,7 +167,11 @@ fun Response.file(): File? {
                 synchronized(downloadFileLock) { availableDownloadFile(requestedFile, directory, reserve = true) }
             } else requestedFile
             if (directory != null) outputFile.requireDownloadChild(directory)
-            outputFile.sink().buffer().use { sink -> sink.writeAll(responseBody.source()) }
+            val expected = responseBody.contentLength()
+            val written = outputFile.sink().buffer().use { sink -> sink.writeAll(responseBody.source()) }
+            if (expected >= 0L && written != expected) {
+                throw IOException("Unexpected download length: expected $expected bytes, received $written")
+            }
             if (!useTemporaryFile) return@use outputFile
 
             // 传输结束后才选最终名称；避免空占位文件被另一个请求的 MD5 检查误判为命中。
@@ -228,8 +235,12 @@ fun <R> Response.convert(type: Type): R {
 /** 最终转换失败才释放响应，保留转换器内部的 fallback 与成功 Response 的所有权。 */
 @PublishedApi
 internal fun Response.closeOnConversionFailure(failure: Throwable) {
+    body?.closeOnDeliveryFailure(failure)
+}
+
+internal fun ResponseBody.closeOnDeliveryFailure(failure: Throwable) {
     try {
-        body?.close()
+        close()
     } catch (closeFailure: Throwable) {
         if (closeFailure !== failure) failure.addSuppressed(closeFailure)
     }

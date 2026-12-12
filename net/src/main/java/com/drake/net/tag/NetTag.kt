@@ -26,12 +26,40 @@ package com.drake.net.tag
 
 import com.drake.net.interfaces.ProgressListener
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.reflect.KType
 
 sealed class NetTag {
     class Extras : HashMap<String, Any?>()
-    class UploadListeners : ConcurrentLinkedQueue<ProgressListener>()
+    class UploadListeners : ConcurrentLinkedQueue<ProgressListener>() {
+        // 每次註冊有獨立識別。移除後即使立刻加回相同物件，也不沿用舊的節流狀態。
+        private val registrations = mutableListOf<WeakReference<ProgressListener>>()
+
+        @Synchronized
+        internal fun registration(listener: ProgressListener): WeakReference<ProgressListener> {
+            registrations.removeAll { it.get() == null }
+            return registrations.firstOrNull { it.get() === listener }
+                ?: WeakReference(listener).also { registrations.add(it) }
+        }
+
+        @Synchronized
+        override fun remove(element: ProgressListener): Boolean {
+            if (!super.remove(element)) return false
+            registrations.removeAll {
+                if (it.get() === element) it.clear()
+                it.get() == null
+            }
+            return true
+        }
+
+        @Synchronized
+        override fun clear() {
+            super.clear()
+            for (registration in registrations) registration.clear()
+            registrations.clear()
+        }
+    }
     class DownloadListeners : ConcurrentLinkedQueue<ProgressListener>()
 
     @JvmInline

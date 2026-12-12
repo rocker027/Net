@@ -24,6 +24,13 @@ Net fork：建請求、傳輸、轉換、傳播取消、錯誤分類
 
 錯誤分類：`NetErrorKind.of(throwable)` → `CANCELLATION`／`NETWORK`／`BUSINESS`／…
 
+## 網路信任與資料保存
+
+- 由 App 管理 Android 網路政策。請依照[初始 URL 驗證範例](config.md)限制 HTTPS 來源，並規劃重新導向。
+- 登入標頭在[網路層逐跳驗證](interceptor.md)。帳號或工作階段切換後須重新確認這筆請求是否仍獲授權。
+- 工作階段 Cookie 可選擇[僅在記憶體保存](cookie.md)。記得處理備份和登出。
+- `netGet<Response>` 等原始回應在交付後由呼叫端用 `use` 關閉。協程若在返回呼叫端前取消，Net 會釋放尚未交付的回應。
+
 ## Session／Endpoint 快照（NET-006）
 
 ```kotlin
@@ -36,7 +43,7 @@ Get<UserDto>("/v1/me") {
             endpointId = endpoint.id,
         )
     )
-    // Authorization 建議在 RequestInterceptor 統一注入
+    // 登入標頭由網路層攔截器確認來源與工作階段後再加入
 }.await()
 ```
 

@@ -26,11 +26,12 @@ package com.drake.net.body
 import android.os.SystemClock
 import com.drake.net.component.Progress
 import com.drake.net.interfaces.ProgressListener
+import com.drake.net.tag.NetTag
 import okhttp3.MediaType
 import okhttp3.RequestBody
 import okio.*
 import java.io.IOException
-import java.util.IdentityHashMap
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class NetRequestBody(
@@ -75,13 +76,16 @@ class NetRequestBody(
 
     private inner class UploadSink(sink: Sink) : ForwardingSink(sink) {
         private val startedAt = SystemClock.elapsedRealtime()
-        private val updates = IdentityHashMap<ProgressListener, UploadUpdate>(1)
+        private val updates = mutableListOf<UploadUpdate>()
         private var written = 0L
 
         override fun write(source: Buffer, byteCount: Long) {
             super.write(source, byteCount)
             written += byteCount
-            if (progressListeners.isNullOrEmpty()) return
+            if (progressListeners.isNullOrEmpty()) {
+                updates.clear()
+                return
+            }
             if (written == contentLength) {
                 if (isDuplex()) finish()
             } else {
@@ -96,14 +100,19 @@ class NetRequestBody(
 
         private fun report(finished: Boolean) {
             val now = SystemClock.elapsedRealtime()
-            progressListeners?.forEach { listener ->
-                val update = updates.getOrPut(listener) { UploadUpdate(startedAt) }
+            updates.removeAll { it.listener.get() == null }
+            for (listener in progressListeners.orEmpty()) {
+                val update = updates.firstOrNull { it.listener.get() === listener } ?: run {
+                    val registration = (progressListeners as? NetTag.UploadListeners)?.registration(listener)
+                        ?: WeakReference(listener)
+                    UploadUpdate(registration, startedAt).also { updates.add(it) }
+                }
                 val progress = update.progress
                 val bytes = written - progress.currentByteCount
                 val interval = now - update.lastTime
                 // 保留監聽器公開欄位的觀察行為，計算仍以此次傳輸自己的狀態為準。
                 listener.intervalByteCount = bytes
-                if (!finished && interval < listener.interval) return@forEach
+                if (!finished && interval < listener.interval) continue
                 progress.intervalByteCount = bytes
                 progress.intervalTime = interval
                 progress.currentByteCount = written
@@ -118,7 +127,7 @@ class NetRequestBody(
     }
 
     // 各監聽器的節流時間和上次位元組數只屬於本次傳輸，重送不沿用失敗時的狀態。
-    private class UploadUpdate(startedAt: Long) {
+    private class UploadUpdate(val listener: WeakReference<ProgressListener>, startedAt: Long) {
         val progress = Progress(startedAt)
         var lastTime = startedAt
     }

@@ -3,6 +3,8 @@
     | <a href="https://github.com/rocker027/Net/blob/master/README_EN.md">English</a>
 </p>
 
+> 本分支的安全預設已調整。升級前請閱讀[相容性與遷移](COMPAT.md)、[網路政策](docs/config.md)及 [sample 簽署說明](docs/RELEASE.md)。
+
 <p align="center"><img src="https://raw.githubusercontent.com/liangjingkanji/Net/master/docs/img/logo.gif" width="300"/>
 
 <p align="center"><strong>基于协程完善的Android网络请求库</strong></p>

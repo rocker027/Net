@@ -10,7 +10,11 @@ import com.drake.serialize.serialize.serialLazy
 @SerializeConfig(mmapID = "user_config")
 object UserConfig {
 
-    var token by serialLazy(default = "6cad0ff06f5a214b9cfdf2a4a7c432339")
+    @get:Synchronized
+    @set:Synchronized
+    var token by serialLazy(default = "")
 
+    @get:Synchronized
+    @set:Synchronized
     var isLogin by serialLazy(default = false)
 }

@@ -25,10 +25,14 @@
 package com.drake.net.utils
 
 import com.drake.net.Net
+import com.drake.net.body.NetResponseBody
+import com.drake.net.response.closeOnDeliveryFailure
 import com.drake.net.transform.DeferredTransform
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okhttp3.Response
+import okhttp3.ResponseBody
 import java.util.concurrent.CancellationException
 
 
@@ -36,7 +40,7 @@ import java.util.concurrent.CancellationException
  * 该函数将选择[listDeferred]中的Deferred执行[Deferred.await], 然后将返回最快的结果
  * 执行过程中的异常将被忽略, 如果全部失败则抛出最后收到的异常
  *
- * @param group 指定该值将在成功返回结果后取消掉对应uid的网络请求
+ * @param group 成功后取消同组的其他请求，保留返回的原始响应串流
  * @param listDeferred 一系列并发任务
  */
 @Suppress("SuspendFunctionOnCoroutineScope")
@@ -52,7 +56,7 @@ suspend fun <T> fastest(
  *
  * @see DeferredTransform 允许监听[Deferred]返回数据回调
  *
- * @param group 指定该值将在成功返回结果后取消掉对应uid的网络请求
+ * @param group 成功后取消同组的其他请求，保留返回的原始响应串流
  * @param listDeferred 一系列并发任务
  */
 @JvmName("fastestTransform")
@@ -71,6 +75,27 @@ private suspend fun <T, R> fastestResult(
     sources: List<Deferred<T>>,
     group: Any?,
     transform: (Int, T) -> R
+): R {
+    // 競速結束後，呼叫端仍可能在接手前取消。只釋放已選取但未交付的結果。
+    var pending: ResponseBody? = null
+    try {
+        return awaitFirstSuccess(sources) { index, result ->
+            val value = transform(index, result)
+            val selected = value.responseBodyOrNull()
+            val winner = selected ?: result.responseBodyOrNull()
+            Net.cancelGroupExcept(group, (winner as? NetResponseBody)?.ownerCall)
+            pending = selected
+            value
+        }
+    } catch (failure: Throwable) {
+        pending?.closeOnDeliveryFailure(failure)
+        throw failure
+    }
+}
+
+private suspend fun <T, R> awaitFirstSuccess(
+    sources: List<Deferred<T>>,
+    transform: (Int, T) -> R
 ): R = coroutineScope {
     require(sources.isNotEmpty()) { "Fastest is null or empty" }
     val deferred = CompletableDeferred<R>()
@@ -82,9 +107,7 @@ private suspend fun <T, R> fastestResult(
                 val result = source.await()
                 mutex.withLock {
                     if (!deferred.isCompleted) {
-                        val transformResult = transform(index, result)
-                        Net.cancelGroup(group)
-                        deferred.complete(transformResult)
+                        deferred.complete(transform(index, result))
                     }
                 }
             } catch (e: Exception) {
@@ -106,4 +129,10 @@ private suspend fun <T, R> fastestResult(
         // coroutineScope 会等待所有子任务；只结束本函数创建的等待者即可立即返回结果。
         waiters.forEach { it.cancel() }
     }
+}
+
+private fun Any?.responseBodyOrNull(): ResponseBody? = when (this) {
+    is Response -> body
+    is ResponseBody -> this
+    else -> null
 }

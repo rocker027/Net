@@ -5,12 +5,21 @@ apply plugin: 'kotlinx-serialization'
 
 android {
     compileSdkVersion 33
-    signingConfigs {
-        signed {
-            storeFile file("../signed")
-            storePassword "s73dfyUxkjuq"
-            keyAlias "key0"
-            keyPassword "s73dfyUxkjuq"
+    def signingValues = ["STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"].collectEntries { name ->
+        [(name): System.getenv("NET_SAMPLE_" + name)]
+    }
+    def signRelease = signingValues.values().any { it != null }
+    if (signRelease) {
+        if (!signingValues.values().every { it?.trim() }) {
+            throw new GradleException("Incomplete NET_SAMPLE_ signing configuration")
+        }
+        signingConfigs {
+            externalRelease {
+                storeFile rootProject.file(signingValues.STORE_FILE)
+                storePassword signingValues.STORE_PASSWORD
+                keyAlias signingValues.KEY_ALIAS
+                keyPassword signingValues.KEY_PASSWORD
+            }
         }
     }
     defaultConfig {
@@ -21,10 +30,10 @@ android {
         multiDexEnabled true
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        signingConfig signingConfigs.signed
     }
     buildTypes {
         release {
+            if (signRelease) signingConfig signingConfigs.externalRelease
             minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
@@ -92,7 +101,7 @@ dependencies {
     implementation "com.github.bumptech.glide:glide:4.11.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutine_version"
     implementation "com.github.liangjingkanji:BRV:$brv_version" // 提供自动分页/缺省页/自动下拉刷新功能
-    implementation "com.github.chuckerteam.chucker:library:3.5.2" // 通知栏监听网络日志
+    debugImplementation "com.github.chuckerteam.chucker:library:3.5.2" // 通知栏监听网络日志
 
 
     // ------------------------------JSON解析-------------------------------------
@@ -105,10 +114,33 @@ dependencies {
 
     // ------------------------------其他库-------------------------------------
     implementation 'com.github.liangjingkanji:StatusBar:2.0.2' // 透明状态栏
-    implementation 'com.github.liangjingkanji:debugkit:1.3.0' // 开发调试窗口工具
+    debugImplementation 'com.github.liangjingkanji:debugkit:1.3.0' // 开发调试窗口工具
     implementation "com.github.liangjingkanji:Tooltip:1.2.2" // 吐司工具
     implementation 'com.github.liangjingkanji:Engine:0.0.74'
-    implementation "com.squareup.okhttp3:mockwebserver:4.10.0"
+    debugImplementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
+    testImplementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
+    testImplementation "com.squareup.okhttp3:okhttp-tls:$okhttp_version"
     implementation 'com.github.liangjingkanji:Serialize:3.0.1'
     debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.12'
+}
+
+// 檢查完整依賴圖，包含其他套件間接帶入的偵錯程式。
+tasks.register("verifyReleaseDependencies") {
+    doLast {
+        def graph = configurations.releaseRuntimeClasspath.incoming.resolutionResult
+        if (graph.allDependencies.any { it instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult }) {
+            throw new GradleException("Unresolved dependencies in sample Release")
+        }
+        def modules = graph.allComponents.collect { it.moduleVersion }.findAll { it != null }
+        def forbidden = modules.findAll { id ->
+            id.group == "com.github.chuckerteam.chucker" ||
+                id.group == "com.squareup.leakcanary" ||
+                (id.group == "com.squareup.okhttp3" && id.name.startsWith("mockwebserver")) ||
+                (id.group == "com.github.liangjingkanji" && id.name == "debugkit")
+        }
+        if (forbidden) {
+            throw new GradleException("Debug-only dependencies in sample Release: " + forbidden*.name)
+        }
+        logger.lifecycle("Verified ${modules.size()} sample Release runtime modules")
+    }
 }

@@ -1,32 +1,7 @@
-使用三方库 [Chucker](https://github.com/ChuckerTeam/chucker) 在通知栏记录网络请求日志
+# 通知欄示範
 
-<figure markdown>
-  ![](https://github.com/ChuckerTeam/chucker/raw/main/assets/chucker-http.gif){ width="300" }
-  <a href="https://github.com/ChuckerTeam/chucker" target="_blank"><figcaption>Chucker</figcaption></a>
-</figure>
+sample 僅在 Debug 引入 [Chucker](https://github.com/ChuckerTeam/chucker)。它只觀察沒有額外標頭、查詢、登入資訊與請求內容的本機 `GET /text` 範例，並遮蔽 `Authorization`、`Cookie`、`Set-Cookie` 和 `token`。
 
-依赖
+Release 不引入 Chucker 或 MockWebServer。正式流量、帳號資料、上傳檔案和不可信的外部網址不應交給通知欄記錄器。
 
-```groovy
-implementation "com.github.chuckerteam.chucker:library:3.5.2"
-```
-
-添加拦截器
-
-```kotlin
-NetConfig.initialize(Api.HOST, this) {
-    // ...
-    if (BuildConfig.DEBUG) {
-        addInterceptor(
-            ChuckerInterceptor.Builder(this@App)
-                .collector(ChuckerCollector(this@App))
-                .maxContentLength(250000L)
-                .redactHeaders(emptySet())
-                .alwaysReadResponseBody(false)
-                .build()
-        )
-    }
-}
-```
-
-自定义功能浏览 [Chucker](https://github.com/ChuckerTeam/chucker) 官网
+只需要方法、狀態碼或耗時時，可以使用[內建請求摘要](log-recorder.md)。

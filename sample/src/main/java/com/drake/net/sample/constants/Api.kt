@@ -5,7 +5,9 @@ package com.drake.net.sample.constants
 建议请求路径都写在一个单例类中, 方便查找和替换
 */
 object Api {
-    const val HOST = "http://127.0.0.1:8091"
+    // 專供示範用的保留網域，兩種變體都在本機處理。
+    const val HOST = "https://demo.invalid"
+    const val MODERN = "/demo"
 
     const val TEXT = "/text"
     const val CACHE = "/cache"

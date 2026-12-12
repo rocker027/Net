@@ -31,7 +31,7 @@ import okhttp3.Interceptor
 import okhttp3.Response
 
 /**
- * 重试次数拦截器
+ * 仅对可重放的幂等请求和暂时性错误进行有限重试。收到 Retry-After 时交给调用方处理。
  * OkHttp自带重试请求规则, 本拦截器并不推荐使用
  * 因为长时间阻塞用户请求是不合理的, 发生错误请让用户主动重试, 例如显示缺省页或者提示
  * @property retryCount 重试次数
@@ -41,9 +41,16 @@ class RetryInterceptor(@IntRange(from = 1) var retryCount: Int = 3) : Intercepto
     override fun intercept(chain: Interceptor.Chain): Response {
         var retryCount = 0
         val request = chain.request()
-        val canRetry = request.body?.canReplay() != false
+        val canRetry = when (request.method) {
+            "GET", "HEAD", "PUT", "DELETE", "OPTIONS", "TRACE" -> request.body?.canReplay() != false
+            else -> false
+        }
         var response = chain.proceed(request)
-        while (canRetry && !response.isSuccessful && retryCount < this.retryCount) {
+        while (canRetry && retryCount < this.retryCount && response.header("Retry-After") == null) {
+            when (response.code) {
+                408, 502, 503, 504 -> Unit
+                else -> break
+            }
             retryCount++
             response.closeQuietly()
             response = chain.proceed(request)

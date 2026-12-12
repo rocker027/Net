@@ -47,3 +47,9 @@ interval.subscribe {
 
 !!! failure "后台运行"
     由于系统限制, 本工具无法保证一直后台运行
+
+## 畫面銷毀與回呼重啟
+
+`life(fragment)` 會追蹤每次建立的 View。即使畫面從未到達 STARTED，預設也會在 View 銷毀時取消。重建後需由呼叫端重新啟動。
+
+最後一次回呼內呼叫 `stop()` 只觸發一次完成通知，呼叫 `cancel()` 則不通知。在 `finish` 內重新 `start()` 時會從設定的起點開始計數。

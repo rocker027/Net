@@ -1,0 +1,49 @@
+package com.drake.net.sample.mock
+
+import android.content.Context
+import com.drake.net.sample.R
+import com.drake.net.sample.constants.Api
+import com.drake.net.sample.interceptor.isTrustedOrigin
+import com.drake.net.sample.modern.DemoScenario
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+internal data class DemoResponse(
+    val text: String,
+    val status: Int = 200,
+    val type: String = "text/plain",
+    val delayMillis: Long = 0,
+    val cacheControl: String = "no-store"
+)
+
+private val demoOrigin = Api.HOST.toHttpUrl()
+
+internal fun HttpUrl.isDemo() = isTrustedOrigin(demoOrigin)
+
+internal fun Context.demoResponse(url: HttpUrl, method: String): DemoResponse {
+    fun json(id: Int) = DemoResponse(
+        resources.openRawResource(id).bufferedReader().use { it.readText() },
+        type = "application/json; charset=utf-8", delayMillis = 500
+    )
+    return when (url.encodedPath) {
+        Api.TEXT -> DemoResponse("Request Success : $method")
+        Api.CACHE -> DemoResponse("HTTP cache sample", cacheControl = "public, max-age=60")
+        Api.DELAY -> DemoResponse("Request Success : $method", delayMillis = 2_000)
+        Api.UPLOAD -> DemoResponse("Upload success")
+        Api.GAME -> json(R.raw.game)
+        Api.DATA -> json(R.raw.data)
+        Api.ARRAY -> json(R.raw.array)
+        Api.USER_INFO -> json(R.raw.user)
+        Api.CONFIG -> json(R.raw.config)
+        Api.TIME -> DemoResponse(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), delayMillis = 1_000)
+        Api.MODERN -> when (url.queryParameter("scenario")) {
+            DemoScenario.HTTP_ERROR.name -> DemoResponse("本机 API 请求失败", status = 503)
+            DemoScenario.SLOW.name -> DemoResponse("慢请求结果", delayMillis = 2_000)
+            else -> DemoResponse("本机 API 请求成功")
+        }
+        else -> DemoResponse("Not found", status = 404)
+    }
+}

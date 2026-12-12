@@ -30,6 +30,10 @@ import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import okio.Buffer
 import okio.ByteString
+import okio.Sink
+import okio.Timeout
+import okio.buffer
+import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
 
 fun RequestBody.toNetRequestBody(listeners: ConcurrentLinkedQueue<ProgressListener>? = null) = NetRequestBody(this, listeners)
@@ -53,10 +57,31 @@ internal fun RequestBody.canReplay(): Boolean {
  * @param byteCount 复制的字节长度, 允许超过实际长度, 如果-1则返回完整的字符串内容
  */
 fun RequestBody.peekBytes(byteCount: Long = 1024 * 1024): ByteString {
-    val buffer = Buffer()
-    writeTo(buffer)
-    val maxSize = if (byteCount < 0) buffer.size else minOf(buffer.size, byteCount)
-    return buffer.readByteString(maxSize)
+    if (byteCount == 0L) return ByteString.EMPTY
+    val result = Buffer()
+    if (byteCount == -1L) {
+        writeTo(result)
+        return result.readByteString()
+    }
+    require(byteCount > 0) { "byteCount must be non-negative or -1" }
+    val limitReached = IOException("Preview complete")
+    val sink = object : Sink {
+        override fun timeout() = Timeout.NONE
+        override fun close() = Unit
+        override fun flush() = Unit
+        override fun write(source: Buffer, byteCount: Long) {
+            result.write(source, minOf(limit - result.size, byteCount))
+            if (result.size == limit) throw limitReached
+        }
+        private val limit = byteCount
+    }.buffer()
+    try {
+        writeTo(sink)
+        sink.emit()
+    } catch (e: IOException) {
+        if (e !== limitReached) throw e
+    }
+    return result.readByteString()
 }
 
 /**

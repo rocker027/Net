@@ -24,27 +24,13 @@
 
 package com.drake.net.interceptor
 
-import com.drake.net.body.canReplay
-import com.drake.net.body.name
-import com.drake.net.body.peekBytes
-import com.drake.net.body.value
 import com.drake.net.log.LogRecorder
-import okhttp3.FormBody
+import com.drake.net.response.closeOnConversionFailure
 import okhttp3.Interceptor
-import okhttp3.MultipartBody
 import okhttp3.Request
 import okhttp3.Response
 
-/**
- * 网络日志记录器
- * 可以参考此拦截器为项目中其他网络请求库配置. 本拦截器属于标准的OkHttp拦截器适用于所有OkHttp拦截器内核的网络请求库
- *
- * 在正式环境下请禁用此日志记录器. 因为他会消耗少量网络速度
- *
- * @property enabled 是否启用日志输出
- * @property requestByteCount 请求日志输出字节数, -1 则为全部
- * @property responseByteCount 响应日志输出字节数, -1 则为全部
- */
+/** 僅記錄方法、協定、時間和狀態。預設不讀取內容，舊有預覽上限只適用於省略提示。 */
 open class LogRecordInterceptor @JvmOverloads constructor(
     var enabled: Boolean,
     var requestByteCount: Long = 1024 * 1024,
@@ -53,66 +39,31 @@ open class LogRecordInterceptor @JvmOverloads constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!enabled) {
-            return chain.proceed(request)
-        }
+        if (!enabled || !LogRecorder.enabled) return chain.proceed(request)
 
-        val generateId = LogRecorder.generateId()
-        LogRecorder.recordRequest(
-            generateId, request.url.toString(), request.method, request.headers.toMultimap(), getRequestLog(request)
-        )
-        try {
-            val response = chain.proceed(request)
-            LogRecorder.recordResponse(
-                generateId, System.currentTimeMillis(), response.code, response.headers.toMultimap(), getResponseLog(response)
-            )
-            return response
+        val id = LogRecorder.generateId()
+        val started = System.currentTimeMillis()
+        LogRecorder.recordRequest(id, request.url.scheme + "://", request.method, emptyMap(), getRequestLog(request))
+        val response = try {
+            chain.proceed(request)
         } catch (e: Exception) {
-            val error = "Review LogCat for details, occurred exception: ${e.javaClass.simpleName}"
-            LogRecorder.recordException(generateId, System.currentTimeMillis(), -1, null, error)
+            LogRecorder.recordException(id, started, -1, null, null)
             throw e
         }
-    }
-
-    /**
-     * 请求字符串
-     */
-    protected open fun getRequestLog(request: Request): String? {
-        val body = request.body ?: return null
-        if (!body.canReplay()) return "Request body omitted (one-shot or duplex content)"
-        val mediaType = body.contentType()
-        return when {
-            body is MultipartBody -> {
-                body.parts.joinToString("&") {
-                    "${it.name()}=${it.value()}"
-                }
-            }
-
-            body is FormBody -> {
-                body.peekBytes(requestByteCount).utf8()
-            }
-
-            arrayOf("plain", "json", "xml", "html").contains(mediaType?.subtype) -> {
-                body.peekBytes(requestByteCount).utf8()
-            }
-
-            else -> {
-                "$mediaType does not support output logs"
-            }
+        try {
+            LogRecorder.recordResponse(id, started, response.code, emptyMap(), getResponseLog(response))
+            return response
+        } catch (failure: Throwable) {
+            response.closeOnConversionFailure(failure)
+            throw failure
         }
     }
 
-    /**
-     * 响应字符串
-     */
-    protected open fun getResponseLog(response: Response): String? {
-        val body = response.body ?: return null
-        val mediaType = body.contentType()
-        val isPrintType = arrayOf("plain", "json", "xml", "html").contains(mediaType?.subtype)
-        return if (isPrintType) {
-            body.peekBytes(responseByteCount).utf8()
-        } else {
-            "$mediaType does not support output logs"
-        }
-    }
+    protected open fun getRequestLog(request: Request): String? =
+        if (request.body == null) null else omitted(requestByteCount)
+
+    protected open fun getResponseLog(response: Response): String? =
+        if (response.body == null) null else omitted(responseByteCount)
+
+    private fun omitted(limit: Long) = "omitted".takeIf { limit < 0 || limit >= it.length }
 }
