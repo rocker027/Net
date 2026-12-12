@@ -118,7 +118,7 @@ OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR �
 
 1. 執行 `tools/check_security.py` 核對 [Gradle Wrapper 和發行檔的官方雜湊](https://gradle.org/release-checksums/)與安全設定，再用 `tools/test_build_checks.py` 測試警告偵測與失敗條件。
 2. `tools/check_warnings.py` 停用建置快取並強制重跑兩模組的 Debug、Release 單元測試和 Lint。它也會建置 AAR、POM、sample APK 和 Android 測試 APK，並檢查 Release 的完整相依圖。Android 測試 APK 僅編譯。
-3. CI 檢查編譯與縮減輸出，也會移除舊報告並要求四份有效的 Lint XML。即使工具以成功狀態結束，Kotlin metadata 錯誤、Kapt 警告、R8 缺失類別或 Gradle 棄用訊息仍會讓驗收失敗。
+3. Kotlin 和 Java 編譯器均將警告視為錯誤。接入測試會在暫存專案中注入兩種語言的警告，驗證兩個模組都會拒絕編譯。CI 另檢查編譯與縮減輸出，清除舊報告並要求四份有效的 Lint XML。即使工具以成功狀態結束，Kotlin metadata 錯誤、Kapt 警告、R8 缺失類別或 Gradle 棄用訊息仍會讓驗收失敗。
 4. 執行隔離的權杖刷新、接入和簽署回歸。流程只上傳 `android-builds` 和 `unit-test-reports` 等待下載，保留 14 天。
 5. 文件工作使用 Python 3.12 與 `requirements-docs.txt`。入口先確認目前安裝的 MkDocs 是鎖定的 1.x 版本，才略過 Material 對 2.0 的移轉公告。實際建置仍使用 `mkdocs build --strict --clean`，文件警告會使流程失敗。文件產物 `documentation` 保留 14 天。
 

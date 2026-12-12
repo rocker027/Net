@@ -109,6 +109,36 @@ def check_consumer(root, name, policy):
            name + " 打包後網路政策一致")
 
 
+def check_compiler_warning_rejection(root, gradle, env):
+    # 兩個變體互不相依，確保核心編譯失敗不會跳過 sample 的負例。
+    targets = (("net", "Debug"), ("sample", "Release"))
+    probes = (
+        ("Kotlin", "kt", '@Deprecated("fixture") fun obsolete() = Unit\nfun trigger() = obsolete()\n'),
+        ("JavaWithJavac", "java", """class WarningProbe {
+    static void accept(Object... values) {}
+    void trigger() { accept(new String[0]); }
+}
+"""),
+    )
+    for compiler, extension, source in probes:
+        tasks, paths = [], []
+        for module, variant in targets:
+            probe = root / module / "src" / variant.lower() / "java" / f"WarningProbe.{extension}"
+            probe.parent.mkdir(parents=True, exist_ok=True)
+            probe.write_text(source)
+            paths.append(probe)
+            tasks.append(f":{module}:compile{variant}{compiler}")
+        result = run(*gradle, "--continue", *tasks, env=env, required=False)
+        for path, task in zip(paths, tasks):
+            path.unlink()
+            relative = path.relative_to(root).as_posix().encode()
+            warned = any(relative in line and (line.startswith(b"w: ") or b": warning:" in line)
+                         for line in result.stdout.splitlines())
+            verify(result.returncode != 0 and f"> Task {task} FAILED".encode() in result.stdout
+                   and warned and b"-Werror" in result.stdout,
+                   task + " 直接拒絕編譯警告")
+
+
 def check_debug_dependency_rejection(root, gradle, env):
     # 僅在暫存專案中加入測試用的間接相依，使用與 CI 相同的正式檢查。
     carrier = root / "carrier"
@@ -161,6 +191,7 @@ def main():
         for name in ("KotlinConsumerKt", "JavaConsumer"):
             verify(any(output.rglob(f"example/custom/{name}.class")), name + " 成功使用 Release AAR 編譯")
 
+        check_compiler_warning_rejection(root, gradle, env)
         check_debug_dependency_rejection(root, gradle, env)
         alias = secrets.token_hex(10)
         partial = run(*gradle, ":sample:assembleRelease", env=dict(env, NET_SAMPLE_KEY_ALIAS=alias),
