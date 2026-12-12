@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import build_docs
 import check_security
 
 TOOLS = Path(__file__).parent
@@ -134,6 +135,20 @@ class NativeLibraryTest(unittest.TestCase):
         for bad in (self.elf(), self.elf(16384, 4096), self.elf(17000), unequal, self.elf(16384)[:-1], b""):
             with self.subTest(size=len(bad)):
                 self.assertFalse(check_security.aligned_elf64(bad))
+
+
+class DocumentationTest(unittest.TestCase):
+    def test_only_the_pinned_mkdocs_uses_the_v1_build_and_all_warnings_are_fatal(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(build_docs, "ROOT", Path(folder)):
+            (Path(folder) / "requirements-docs.txt").write_text("mkdocs==1.6.1\n")
+            with patch.object(build_docs, "version", return_value="1.6.1"), patch("subprocess.run") as run:
+                build_docs.build("site")
+                self.assertIn("--strict", run.call_args.args[0])
+                self.assertTrue(run.call_args.kwargs["check"])
+                self.assertEqual("1", run.call_args.kwargs["env"]["NO_MKDOCS_2_WARNING"])
+            for installed in ("1.6.0", "2.0.0"):
+                with patch.object(build_docs, "version", return_value=installed), self.assertRaises(SystemExit):
+                    build_docs.build("site")
 
 
 class WrapperIntegrityTest(unittest.TestCase):
