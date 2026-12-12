@@ -57,6 +57,18 @@ class LogPrivacyTest {
         assertFalse(entries.any { it.msg.contains(marker) })
     }
 
+    @Test fun unknownMethodsAndNonHttpsLocationsCannotLeakThroughTheLegacyRecorder() {
+        LogRecorder.enabled = true
+        for ((address, masked) in listOf("HTTP://example.test/$marker" to "http://…", "custom:$marker" to "…")) {
+            val id = LogRecorder.generateId()
+            LogRecorder.recordRequest(id = id, url = address, method = marker, headers = emptyMap(), body = marker)
+            val entries = ShadowLog.getLogs().filter { it.tag.contains(id) }
+            assertTrue(entries.any { it.msg == "OTHER" })
+            assertTrue(entries.any { it.msg == masked })
+            assertFalse(entries.any { it.msg.contains(marker) || it.tag.contains(marker) })
+        }
+    }
+
     @Test fun recorderRedactsBothDirectionsAndExceptionPayloads() {
         LogRecorder.enabled = true
         val id = LogRecorder.generateId()

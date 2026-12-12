@@ -23,6 +23,35 @@ import java.lang.ref.WeakReference
 class RequestMetadataTest {
 
     @Test
+    fun rebuildingTheRequestKeepsItsContextAndDistinctDownloadFlags() {
+        val original = NetTag.RequestContext(sessionVersion = 19, accountId = "a", endpointId = "secondary")
+        val builder = Request.Builder().url("https://example.test/file")
+            .tagOf(original)
+            .tagOf(NetTag.DownloadFileMD5Verify(false))
+            .tagOf(NetTag.DownloadFileNameDecode())
+            .tagOf(NetTag.DownloadTempFile(false))
+            .tagOf(NetTag.DownloadFileConflictRename())
+            .tagOf(NetTag.DownloadFileName("file.bin"))
+            .tagOf(NetTag.DownloadFileDir("downloads"))
+            .tagOf(NetTag.CacheValidTime(30))
+        val copy = builder.build().newBuilder().build()
+        val context = requireNotNull(copy.tagOf<NetTag.RequestContext>())
+        assertSame(original, context)
+        assertEquals(19L, context.sessionVersion)
+        assertEquals("a", context.accountId)
+        assertEquals("secondary", context.endpointId)
+        assertTrue(context.extras.isEmpty())
+        assertEquals(NetTag.DownloadFileMD5Verify(false), copy.tagOf<NetTag.DownloadFileMD5Verify>())
+        assertEquals(NetTag.DownloadFileNameDecode(true), copy.tagOf<NetTag.DownloadFileNameDecode>())
+        assertEquals(NetTag.DownloadTempFile(false), copy.tagOf<NetTag.DownloadTempFile>())
+        assertEquals(NetTag.DownloadFileConflictRename(true), copy.tagOf<NetTag.DownloadFileConflictRename>())
+        assertEquals("file.bin", copy.tagOf<NetTag.DownloadFileName>()?.value)
+        assertEquals("downloads", copy.tagOf<NetTag.DownloadFileDir>()?.value)
+        assertEquals(30L, copy.tagOf<NetTag.CacheValidTime>()?.value)
+        assertEquals(NetTag.RequestContext(), NetTag.RequestContext(null, null, null, emptyMap()))
+    }
+
+    @Test
     fun httpsAllowlistChecksTheResolvedHostPortAndCredentials() {
         val previous = NetConfig.requestUrlValidator
         try {
