@@ -3,11 +3,11 @@
 執行實際的 `sample/src/main/java/com/drake/net/sample/interceptor/RefreshTokenInterceptor.kt` 原始碼，搭配真實 OkHttp 4.10.0／MockWebServer。測試只使用本機回環位址，不需要帳號或外部服務，也不會初始化 Android。
 
 ```bash
-# 使用專案的 JDK 11 與已解析的 Gradle 依賴快取
+# 使用專案的 JDK 17 與已解析的 Gradle 依賴快取
 python3 sample/regression/refresh-token/run.py
 ```
 
-腳本讀取 `JAVA_HOME`（未設定則使用 PATH 的 Java）與 `GRADLE_USER_HOME`（預設 `~/.gradle`）。依賴版本固定為專案測試基線；缺少快取時會明確失敗，不會自行下載。先以專案 Gradle 正常解析 `:net:testDebugUnitTest` 的依賴，即可取得所需編譯器與測試 JAR。編譯產物只放在暫存目錄，完成後自動清除。
+首次執行請先在倉庫根目錄執行 `python3 tools/check_warnings.py`，取得 Gradle Wrapper、Kotlin 和測試相依套件。腳本會把實際攔截器、測試替身和 `gradle/libs.versions.toml` 複製到臨時 JVM 專案，用 `--offline` 編譯與執行。缺少依賴快取或遇到編譯警告時會失敗，執行完會清除臨時專案。
 
 這個目錄不在 Android source set 內，不會打包到 sample。`Net` 的 token 刷新呼叫、`UserConfig` 的 Android 持久化，以及 `Api`、`TokenModel`、`ResponseException` 使用同目錄的最小替身，替身只控制回傳值／失敗並觀察關閉順序。這些檢查不代表 Serialize 持久化、真實 token API、登入流程或 Android 裝置已驗證。
 

@@ -9,9 +9,11 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
+from check_warnings import DIAGNOSTIC
+
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
-TOOLS = SDK / "build-tools/30.0.3"
+TOOLS = SDK / "build-tools/35.0.0"
 APK = "sample/build/outputs/apk/release/net-sample.apk"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -27,6 +29,9 @@ def run(*args, env=None, required=True):
     if required and result.returncode:
         # 不列印可能含有憑證的 Gradle、keytool 或 apksigner 原始輸出。
         raise SystemExit(f"FAIL {Path(args[0]).name} exit {result.returncode}")
+    if required and Path(args[0]).name == "gradlew":
+        verify(not any(DIAGNOSTIC.search(line) for line in result.stdout.decode(errors="replace").splitlines()),
+               "獨立 Gradle 建置無編譯或縮減警告")
     return result
 
 
@@ -40,15 +45,16 @@ def create_consumer(root, name, policy):
         xml.parent.mkdir(parents=True)
         xml.write_text('<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>')
     (main / "AndroidManifest.xml").write_text(
-        f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="example.{name}">'
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
         f'<application {attribute}/></manifest>'
     )
     (client / "build.gradle").write_text("""apply plugin: 'com.android.application'
 android {
-    compileSdkVersion 33
+    namespace = "example." + project.name
+    compileSdk = 36
     defaultConfig {
-        minSdkVersion 21
-        targetSdkVersion 33
+        minSdk = 21
+        targetSdk = 33
     }
 }
 dependencies { implementation files('../net-release.aar') }
@@ -56,28 +62,39 @@ dependencies { implementation files('../net-release.aar') }
 
 
 def add_consumer_sources(client):
-    # 本機 AAR 沒有 Maven 相依資料，補上 Net 的 lifecycle 及呼叫方提供的相依。
+    # 本機 AAR 沒有 Maven 相依資料，補上 Net 的執行期相依及呼叫方提供的套件。
     shutil.copytree(ROOT / "tools/consumer", client / "src/main/java")
     with (client / "build.gradle").open("a") as build:
         build.write("""apply plugin: 'kotlin-android'
 android {
-    kotlinOptions { jvmTarget = "1.8" }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
     }
 }
 dependencies {
-    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2"
-    implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version"
+    implementation libs.kotlin.runtime
+    implementation libs.appcompat
+    implementation libs.documentfile
+    implementation libs.startup
+    implementation libs.lifecycle.runtime
+    implementation libs.okhttp.client
+    implementation libs.coroutines.core
 }
 """)
 
 
 def check_consumer(root, name, policy):
     build = root / name / "build/intermediates"
-    xml = ET.parse(build / "merged_manifest/debug/AndroidManifest.xml")
+    xml = ET.parse(build / "merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
+    sdk = xml.find("uses-sdk")
+    verify(sdk.get(ANDROID + "minSdkVersion") == "21" and sdk.get(ANDROID + "targetSdkVersion") == "33",
+           name + " 保留 App 的最低與目標 SDK")
     app = xml.find("application")
     permissions = {item.get(ANDROID + "name") for item in xml.findall("uses-permission")}
     verify("android.permission.INTERNET" in permissions and
@@ -86,10 +103,34 @@ def check_consumer(root, name, policy):
                for item in app.iter("meta-data")), name + " 已合併 Net 且未增加網路狀態權限")
     verify(app.get(ANDROID + "networkSecurityConfig") == ("@xml/client_policy" if policy else None)
            and ANDROID + "usesCleartextTraffic" not in app.attrib, name + " 保留 App 的網路政策")
-    resources = next((build / "processed_res/debug").rglob("*.ap_"))
+    resources, = (build / "linked_resources_binary_format/debug").rglob("*.ap_")
     packed = run(TOOLS / "aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", resources).stdout
     verify((b":networkSecurityConfig(" in packed) == policy and b"usesCleartextTraffic" not in packed,
            name + " 打包後網路政策一致")
+
+
+def check_debug_dependency_rejection(root, gradle, env):
+    # 僅在暫存專案中加入測試用的間接相依，使用與 CI 相同的正式檢查。
+    carrier = root / "carrier"
+    carrier.mkdir()
+    (carrier / "build.gradle").write_text("""apply plugin: 'java-library'
+dependencies { api libs.okhttp.mock }
+""")
+    with (root / "settings.gradle").open("a") as settings:
+        settings.write("include ':carrier'\n")
+    with (root / "sample/build.gradle").open("a") as sample:
+        sample.write("""
+dependencies {
+    switch (providers.gradleProperty("fixture").orNull) {
+        case 'direct': releaseImplementation libs.okhttp.mock; break
+        case 'transitive': releaseImplementation project(':carrier'); break
+    }
+}
+""")
+    for kind in ("direct", "transitive"):
+        result = run(*gradle, ":sample:verifyReleaseDependencies", "-Pfixture=" + kind, env=env, required=False)
+        verify(result.returncode != 0 and b"Debug-only dependencies in sample Release" in result.stdout
+               and b"mockwebserver" in result.stdout, kind + " 偵錯相依會被 Release 拒絕")
 
 
 def main():
@@ -99,7 +140,8 @@ def main():
            "無簽署設定時 Release APK 未簽署")
     with tempfile.TemporaryDirectory(prefix="net-consumer-") as temp:
         root = Path(temp)
-        for relative in ("build.gradle", "gradle.properties", "net/build.gradle", "net/consumer-rules.pro",
+        for relative in ("build.gradle", "gradle.properties", "gradle/libs.versions.toml",
+                         "net/build.gradle", "net/consumer-rules.pro",
                          "sample/build.gradle", "sample/proguard-rules.pro"):
             (root / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, root / relative)
@@ -110,7 +152,8 @@ def main():
         create_consumer(root, "bare", False)
         create_consumer(root, "custom", True)
         add_consumer_sources(root / "custom")
-        gradle = [ROOT / "gradlew", "--offline", "-p", root]
+        gradle = [ROOT / "gradlew", "--offline", "--warning-mode=fail", "--console=plain",
+                  "--no-configuration-cache", "--max-workers=3", "-p", root]
         run(*gradle, ":bare:processDebugResources", ":custom:compileDebugJavaWithJavac", env=env)
         check_consumer(root, "bare", False)
         check_consumer(root, "custom", True)
@@ -118,6 +161,7 @@ def main():
         for name in ("KotlinConsumerKt", "JavaConsumer"):
             verify(any(output.rglob(f"example/custom/{name}.class")), name + " 成功使用 Release AAR 編譯")
 
+        check_debug_dependency_rejection(root, gradle, env)
         alias = secrets.token_hex(10)
         partial = run(*gradle, ":sample:assembleRelease", env=dict(env, NET_SAMPLE_KEY_ALIAS=alias),
                       required=False)
