@@ -9,145 +9,145 @@
     <fragment
         android:id="@+id/modern_compose"
         android:name="com.drake.net.sample.modern.ModernRequestFragment"
-        android:label="MVVM / MVI Compose" />
+        android:label="@string/menu_modern_compose" />
 
     <fragment
         android:id="@+id/modern_view_binding"
         android:name="com.drake.net.sample.modern.ModernViewBindingFragment"
-        android:label="MVVM ViewBinding" />
+        android:label="@string/menu_modern_view_binding" />
 
     <fragment
         android:id="@+id/modern_data_binding"
         android:name="com.drake.net.sample.modern.ModernDataBindingFragment"
-        android:label="MVVM DataBinding" />
+        android:label="@string/menu_modern_data_binding" />
 
     <fragment
         android:id="@+id/async_task"
         android:name="com.drake.net.sample.ui.fragment.AsyncTaskFragment"
-        android:label="异步任务"
+        android:label="@string/menu_async_task"
         tools:layout="@layout/fragment_async_task" />
 
     <fragment
         android:id="@+id/auto_dialog"
         android:name="com.drake.net.sample.ui.fragment.AutoDialogFragment"
-        android:label="自动加载框"
+        android:label="@string/menu_auto_dialog"
         tools:layout="@layout/fragment_auto_dialog" />
     <fragment
         android:id="@+id/coroutine_scope"
         android:name="com.drake.net.sample.ui.fragment.CoroutineScopeFragment"
-        android:label="协程作用域"
+        android:label="@string/menu_coroutine_scope"
         tools:layout="@layout/fragment_coroutine_scope" />
     <fragment
         android:id="@+id/error_handler"
         android:name="com.drake.net.sample.ui.fragment.ErrorHandlerFragment"
-        android:label="错误处理"
+        android:label="@string/menu_error_handler"
         tools:layout="@layout/fragment_error_handler" />
     <fragment
         android:id="@+id/exception_trace"
         android:name="com.drake.net.sample.ui.fragment.ExceptionTraceFragment"
-        android:label="异常追踪"
+        android:label="@string/menu_exception_trace"
         tools:layout="@layout/fragment_exception_trace" />
     <fragment
         android:id="@+id/interceptor"
         android:name="com.drake.net.sample.ui.fragment.InterceptorFragment"
-        android:label="拦截器"
+        android:label="@string/menu_interceptor"
         tools:layout="@layout/fragment_interceptor" />
     <fragment
         android:id="@+id/pull_refresh"
         android:name="com.drake.net.sample.ui.fragment.PullRefreshFragment"
-        android:label="自动分页加载"
+        android:label="@string/menu_pull_refresh"
         tools:layout="@layout/fragment_pull_refresh" />
     <fragment
         android:id="@+id/parallel_network"
         android:name="com.drake.net.sample.ui.fragment.ParallelNetworkFragment"
-        android:label="并发网络任务"
+        android:label="@string/nav_parallel_network"
         tools:layout="@layout/fragment_parallel_network" />
     <fragment
         android:id="@+id/push_refresh"
         android:name="com.drake.net.sample.ui.fragment.PushRefreshFragment"
-        android:label="自动下拉刷新"
+        android:label="@string/menu_push_refresh"
         tools:layout="@layout/fragment_push_refresh" />
     <fragment
         android:id="@+id/read_cache"
         android:name="com.drake.net.sample.ui.fragment.ReadCacheFragment"
-        android:label="HTTP 缓存回退"
+        android:label="@string/menu_read_cache"
         tools:layout="@layout/fragment_read_cache" />
     <fragment
         android:id="@+id/simple_request"
         android:name="com.drake.net.sample.ui.fragment.SimpleRequestFragment"
-        android:label="简单请求"
+        android:label="@string/menu_simple_request"
         tools:layout="@layout/fragment_simple_request" />
     <fragment
         android:id="@+id/state_layout"
         android:name="com.drake.net.sample.ui.fragment.StateLayoutFragment"
-        android:label="自动缺省页"
+        android:label="@string/menu_state_layout"
         tools:layout="@layout/fragment_state_layout" />
     <fragment
         android:id="@+id/super_interval"
         android:name="com.drake.net.sample.ui.fragment.SuperIntervalFragment"
-        android:label="超级轮询器"
+        android:label="@string/nav_super_interval"
         tools:layout="@layout/fragment_super_interval" />
     <fragment
         android:id="@+id/switch_dispatcher"
         android:name="com.drake.net.sample.ui.fragment.SwitchDispatcherFragment"
-        android:label="切换调度器"
+        android:label="@string/menu_switch_dispatcher"
         tools:layout="@layout/fragment_switch_dispatcher" />
     <fragment
         android:id="@+id/download_file"
         android:name="com.drake.net.sample.ui.fragment.DownloadFileFragment"
-        android:label="下载文件"
+        android:label="@string/menu_download_file"
         tools:layout="@layout/fragment_download_file" />
     <fragment
         android:id="@+id/upload_file"
         android:name="com.drake.net.sample.ui.fragment.UploadFileFragment"
-        android:label="上传文件"
+        android:label="@string/menu_upload_file"
         tools:layout="@layout/fragment_upload_file" />
     <fragment
         android:id="@+id/fastest"
         android:name="com.drake.net.sample.ui.fragment.FastestFragment"
-        android:label="最快请求"
+        android:label="@string/nav_fastest"
         tools:layout="@layout/fragment_fastest" />
     <fragment
         android:id="@+id/unique"
         android:name="com.drake.net.sample.ui.fragment.UniqueRequestFragment"
-        android:label="重复请求"
+        android:label="@string/menu_unique"
         tools:layout="@layout/fragment_unique_request" />
     <fragment
         android:id="@+id/edit_debounce"
         android:name="com.drake.net.sample.ui.fragment.EditDebounceFragment"
-        android:label="节流阀"
+        android:label="@string/menu_edit_debounce"
         tools:layout="@layout/fragment_edit_debounce" />
     <fragment
         android:id="@+id/request_callback"
         android:name="com.drake.net.sample.ui.fragment.CallbackRequestFragment"
-        android:label="Callback请求"
+        android:label="@string/nav_request_callback"
         tools:layout="@layout/fragment_callback_request" />
     <fragment
         android:id="@+id/request_sync"
         android:name="com.drake.net.sample.ui.fragment.SyncRequestFragment"
-        android:label="同步请求"
+        android:label="@string/menu_request_sync"
         tools:layout="@layout/fragment_sync_request" />
     <fragment
         android:id="@+id/https"
         android:name="com.drake.net.sample.ui.fragment.HttpsCertificateFragment"
-        android:label="Https证书"
+        android:label="@string/menu_https"
         tools:layout="@layout/fragment_https_certificate" />
     <fragment
         android:id="@+id/view_model"
         android:name="com.drake.net.sample.ui.fragment.ViewModelRequestFragment"
-        android:label="ViewModel" />
+        android:label="@string/menu_view_model" />
     <include app:graph="@navigation/nav_converter" />
     <fragment
         android:id="@+id/previewCacheFragment"
         android:name="com.drake.net.sample.ui.fragment.PreviewCacheFragment"
-        android:label="PreviewCacheFragment" />
+        android:label="@string/nav_preview_cache_fragment" />
     <fragment
         android:id="@+id/limitedTimeFragment"
         android:name="com.drake.net.sample.ui.fragment.LimitedTimeFragment"
-        android:label="限时请求" />
+        android:label="@string/menu_limited_time_fragment" />
     <fragment
         android:id="@+id/timingRequestFragment"
         android:name="com.drake.net.sample.ui.fragment.TimingRequestFragment"
-        android:label="定时请求" />
+        android:label="@string/menu_timing_request_fragment" />
 
 </navigation>

@@ -1,6 +1,122 @@
 <resources>
     <string name="app_name">Net</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-    <string name="leak_canary_test_class_name">assertk.Assert</string>
+    <string name="waiting_two_seconds">等待2秒</string>
+    <string name="waiting_data">等待数据中</string>
+    <string name="waiting_result">等待请求完成</string>
+    <string name="waiting_download">等待下载完成</string>
+    <string name="search_hint">输入内容自动搜索</string>
+
+    <string name="request_error_hint">LogCat查看请求返回的错误信息</string>
+    <string name="console_hint">查看控制台</string>
+    <string name="result_hint">请求结果显示</string>
+    <string name="system_certificate">使用系统信任证书</string>
+    <string name="import_certificate">导入证书</string>
+    <string name="interceptor_hint">拦截器仅支持全局</string>
+    <string name="start_request">开始请求</string>
+    <string name="modern_data_binding_hint">DataBinding + StateFlow：布局直接绑定 vm.state，需设置 lifecycleOwner。</string>
+
+    <string name="request_success">请求成功</string>
+    <string name="request_error">HTTP 503（全域错误提示）</string>
+    <string name="request_slow">慢请求（2 秒）</string>
+    <string name="modern_view_binding_hint">ViewBinding + StateFlow：所有 API 由本机 MockWebServer 回应。先点慢请求再点成功，可验证旧请求取消。</string>
+    <string name="waiting_request">等待请求</string>
+    <string name="source_hint">查看Demo源码</string>
+    <string name="reading_cache">读取 HTTP 缓存或请求本机示范服务中…</string>
+
+    <string name="request_menu_hint">点击右上角菜单开始请求</string>
+    <string name="state_content">内容</string>
+    <string name="timer_waiting">Waiting…</string>
+    <string name="timer_limited">请求指定次数</string>
+    <string name="timer_unlimited">无限循环请求</string>
+    <string name="cancel_request">取消请求</string>
+    <string name="unique_request_hint">重复发起相同网络请求时, 取消上次未完成请求</string>
+    <string name="send_request">发起请求</string>
+    <string name="upload_uri">上传 Uri 文件</string>
+    <string name="upload_file">上传 File 文件</string>
+    <string name="waiting_upload">等待上传完成</string>
+    <string name="fetch_user">拉取用户信息</string>
+    <string name="drawer_author">刘强东</string>
+    <string name="drawer_link">liangjingkanji.github.io/Net/</string>
+    <string name="empty_message">暂无数据</string>
+    <string name="error_message">网络异常</string>
+
+    <string name="converter_serialization">SerializationConverter(★★★★★)</string>
+    <string name="converter_gson">GsonConverter(★★★)</string>
+    <string name="converter_fast_json">FastJsonConverter(★★★)</string>
+    <string name="converter_moshi">MoshiConverter(★★)</string>
+    <string name="download_cancel">取消下载</string>
+
+    <string name="interval_start">开始</string>
+    <string name="interval_pause">暂停</string>
+    <string name="interval_resume">继续</string>
+    <string name="interval_reset">重置</string>
+    <string name="interval_switch_interval">切换</string>
+    <string name="interval_stop">结束</string>
+    <string name="interval_cancel">取消</string>
+
+    <string name="menu_modern_compose">MVVM / MVI Compose</string>
+    <string name="menu_modern_view_binding">MVVM ViewBinding</string>
+    <string name="menu_modern_data_binding">MVVM DataBinding</string>
+    <string name="menu_simple_request">简单请求</string>
+    <string name="menu_request_sync">同步请求</string>
+    <string name="menu_view_model">ViewModel</string>
+    <string name="menu_async_task">异步任务</string>
+    <string name="menu_auto_dialog">自动加载框</string>
+    <string name="menu_coroutine_scope">协程作用域</string>
+    <string name="menu_nav_converter">自定义转换器</string>
+    <string name="menu_error_handler">错误处理</string>
+    <string name="menu_exception_trace">异常追踪</string>
+    <string name="menu_interceptor">拦截器</string>
+    <string name="menu_https">Https证书</string>
+    <string name="menu_parallel_network">并发网络</string>
+    <string name="menu_push_refresh">自动下拉刷新</string>
+    <string name="menu_pull_refresh">自动分页加载</string>
+    <string name="menu_state_layout">自动缺省页</string>
+    <string name="menu_read_cache">HTTP 缓存回退</string>
+    <string name="menu_preview_cache_fragment">预读缓存</string>
+    <string name="menu_fastest">最快选择</string>
+    <string name="menu_unique">重复请求</string>
+    <string name="menu_edit_debounce">节流阀</string>
+    <string name="menu_switch_dispatcher">切换调度器</string>
+    <string name="menu_download_file">下载文件</string>
+    <string name="menu_upload_file">上传文件</string>
+    <string name="menu_super_interval">轮询器/计时器</string>
+    <string name="menu_request_callback">Callback</string>
+    <string name="menu_limited_time_fragment">限时请求</string>
+    <string name="menu_timing_request_fragment">定时请求</string>
+
+    <string name="request_method_get">GET</string>
+    <string name="request_method_post">POST</string>
+    <string name="request_method_head">HEAD</string>
+    <string name="request_method_trace">TRACE</string>
+    <string name="request_method_options">OPTIONS</string>
+    <string name="request_method_delete">DELETE</string>
+    <string name="request_method_put">PUT</string>
+    <string name="request_method_patch">PATCH</string>
+    <string name="request_method_json">JSON</string>
+
+    <string name="nav_serialization">Serialization</string>
+    <string name="nav_gson">Gson</string>
+    <string name="nav_fast_json">FastJson</string>
+    <string name="nav_moshi">Moshi</string>
+    <string name="nav_parallel_network">并发网络任务</string>
+    <string name="nav_super_interval">超级轮询器</string>
+    <string name="nav_fastest">最快请求</string>
+    <string name="nav_request_callback">Callback请求</string>
+    <string name="nav_preview_cache_fragment">PreviewCacheFragment</string>
+
+    <string name="tip_fast_json">"1. 阿里巴巴出品的Json解析库\n2. 引入kotlin-reflect库可以支持kotlin默认值"</string>
+    <string name="tip_gson">"1. Google官方出品\n2. Json解析库Java上的老牌解析库\n3. 不支持Kotlin构造参数默认值\n4. 支持动态解析"</string>
+    <string name="tip_moshi">"1. Square出品的JSON解析库\n2. 支持Kotlin构造默认值\n3. 具备注解和反射两种使用方式\n4. 非可选类型反序列化时赋值Null会抛出异常\n5, 不支持动态解析"</string>
+    <string name="tip_serialization">"1. kotlin官方出品, 推荐使用 \n2. kotlinx.serialization 是Kotlin上是最完美的序列化工具 \n3. 支持多种反序列化数据类型Pair/枚举/Map…\n4. 多配置选项\n5. 支持动态解析\n6. 支持ProtoBuf/CBOR/JSON等数据"</string>
+    <string name="task_finished">任务结束</string>
+    <string name="certificate_hint">请先在 assets 提供与目标站点匹配的 https.certificate，并检查证书及连接</string>
+    <string name="timer_finished">计时完成</string>
+
+    <string name="request_in_progress">请求中</string>
+    <string name="selection_cancelled">取消图片选择</string>
+    <string name="sync_error">请求错误 = %1$s</string>
+
+    <string name="progress_upload">"上传进度: %1$d%% 上传速度: %2$s     \n\n文件大小: %3$s  已上传: %4$s  剩余大小: %5$s\n\n已使用时间: %6$s  剩余时间: %7$s"</string>
+    <string name="progress_download">"下载进度: %1$d%% 下载速度: %2$s     \n\n文件大小: %3$s  已下载: %4$s  剩余大小: %5$s\n\n已使用时间: %6$s  剩余时间: %7$s"</string>
 </resources>

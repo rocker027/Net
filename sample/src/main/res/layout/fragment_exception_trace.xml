@@ -15,7 +15,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:textStyle="bold"
-            android:text="查看控制台" />
+            android:text="@string/console_hint" />
 
     </FrameLayout>
 </layout>

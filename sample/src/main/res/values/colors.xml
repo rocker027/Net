@@ -11,12 +11,10 @@
     <color name="stroke">#737373</color>
 
     <!--字体颜色-->
-    <color name="text">#333333</color>
     <color name="textSecond">#999999</color>
 
     <!--基本颜色-->
     <color name="white">#FFFFFF</color>
-    <color name="orange">#F44336</color>
     <color name="black">#000000</color>
 
 </resources>

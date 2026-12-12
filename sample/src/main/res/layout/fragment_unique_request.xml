@@ -14,8 +14,8 @@
             android:layout_height="50dp"
             android:gravity="center_vertical"
             android:paddingHorizontal="16dp"
-            android:text="重复发起相同网络请求时, 取消上次未完成请求"
-            android:textSize="12dp"
+            android:text="@string/unique_request_hint"
+            android:textSize="12sp"
             app:layout_constraintTop_toTopOf="parent" />
 
         <Button
@@ -23,7 +23,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="发起请求"
+            android:text="@string/send_request"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"

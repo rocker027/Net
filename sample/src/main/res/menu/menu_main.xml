@@ -4,121 +4,121 @@
     <item
         android:id="@+id/modern_compose"
         android:icon="@drawable/ic_view_model"
-        android:title="MVVM / MVI Compose" />
+        android:title="@string/menu_modern_compose" />
     <item
         android:id="@+id/modern_view_binding"
         android:icon="@drawable/ic_view_model"
-        android:title="MVVM ViewBinding" />
+        android:title="@string/menu_modern_view_binding" />
     <item
         android:id="@+id/modern_data_binding"
         android:icon="@drawable/ic_view_model"
-        android:title="MVVM DataBinding" />
+        android:title="@string/menu_modern_data_binding" />
     <item
         android:id="@+id/simple_request"
         android:icon="@drawable/ic_simple_request"
-        android:title="简单请求" />
+        android:title="@string/menu_simple_request" />
     <item
         android:id="@+id/request_sync"
         android:icon="@drawable/ic_sync_request"
-        android:title="同步请求" />
+        android:title="@string/menu_request_sync" />
     <item
         android:id="@+id/view_model"
         android:icon="@drawable/ic_view_model"
-        android:title="ViewModel" />
+        android:title="@string/menu_view_model" />
     <item
         android:id="@+id/async_task"
         android:icon="@drawable/ic_async_task"
-        android:title="异步任务" />
+        android:title="@string/menu_async_task" />
     <item
         android:id="@+id/auto_dialog"
         android:icon="@drawable/ic_config_dialog"
-        android:title="自动加载框" />
+        android:title="@string/menu_auto_dialog" />
     <item
         android:id="@+id/coroutine_scope"
         android:icon="@drawable/ic_scope"
-        android:title="协程作用域" />
+        android:title="@string/menu_coroutine_scope" />
     <item
         android:id="@+id/nav_converter"
         android:icon="@drawable/ic_convert"
-        android:title="自定义转换器" />
+        android:title="@string/menu_nav_converter" />
     <item
         android:id="@+id/error_handler"
         android:icon="@drawable/ic_error_handler"
-        android:title="错误处理" />
+        android:title="@string/menu_error_handler" />
     <item
         android:id="@+id/exception_trace"
         android:icon="@drawable/ic_exception_trace"
-        android:title="异常追踪" />
+        android:title="@string/menu_exception_trace" />
     <item
         android:id="@+id/interceptor"
         android:icon="@drawable/ic_interceptor"
-        android:title="拦截器" />
+        android:title="@string/menu_interceptor" />
     <item
         android:id="@+id/https"
         android:icon="@drawable/ic_https"
-        android:title="Https证书" />
+        android:title="@string/menu_https" />
     <item
         android:id="@+id/parallel_network"
         android:icon="@drawable/ic_parallel_network"
-        android:title="并发网络" />
+        android:title="@string/menu_parallel_network" />
     <item
         android:id="@+id/push_refresh"
         android:icon="@drawable/ic_push_refresh"
-        android:title="自动下拉刷新" />
+        android:title="@string/menu_push_refresh" />
     <item
         android:id="@+id/pull_refresh"
         android:icon="@drawable/ic_pull_refresh"
-        android:title="自动分页加载" />
+        android:title="@string/menu_pull_refresh" />
     <item
         android:id="@+id/state_layout"
         android:icon="@drawable/ic_state_layout"
-        android:title="自动缺省页" />
+        android:title="@string/menu_state_layout" />
     <item
         android:id="@+id/read_cache"
         android:icon="@drawable/ic_read_cache"
-        android:title="HTTP 缓存回退" />
+        android:title="@string/menu_read_cache" />
     <item
         android:id="@+id/previewCacheFragment"
         android:icon="@drawable/ic_preview_cache"
-        android:title="预读缓存" />
+        android:title="@string/menu_preview_cache_fragment" />
     <item
         android:id="@+id/fastest"
         android:icon="@drawable/ic_fastest"
-        android:title="最快选择" />
+        android:title="@string/menu_fastest" />
     <item
         android:id="@+id/unique"
         android:icon="@drawable/ic_unique"
-        android:title="重复请求" />
+        android:title="@string/menu_unique" />
     <item
         android:id="@+id/edit_debounce"
         android:icon="@drawable/ic_debounce"
-        android:title="节流阀" />
+        android:title="@string/menu_edit_debounce" />
     <item
         android:id="@+id/switch_dispatcher"
         android:icon="@drawable/ic_switch_dispatcher"
-        android:title="切换调度器" />
+        android:title="@string/menu_switch_dispatcher" />
     <item
         android:id="@+id/download_file"
         android:icon="@drawable/ic_download_file"
-        android:title="下载文件" />
+        android:title="@string/menu_download_file" />
     <item
         android:id="@+id/upload_file"
         android:icon="@drawable/ic_upload_file"
-        android:title="上传文件" />
+        android:title="@string/menu_upload_file" />
     <item
         android:id="@+id/super_interval"
         android:icon="@drawable/ic_interval"
-        android:title="轮询器/计时器" />
+        android:title="@string/menu_super_interval" />
     <item
         android:id="@+id/request_callback"
         android:icon="@drawable/ic_callback_request"
-        android:title="Callback" />
+        android:title="@string/menu_request_callback" />
     <item
         android:id="@+id/limitedTimeFragment"
         android:icon="@drawable/ic_limited_time"
-        android:title="限时请求" />
+        android:title="@string/menu_limited_time_fragment" />
     <item
         android:id="@+id/timingRequestFragment"
         android:icon="@drawable/ic_timing"
-        android:title="定时请求" />
+        android:title="@string/menu_timing_request_fragment" />
 </menu>

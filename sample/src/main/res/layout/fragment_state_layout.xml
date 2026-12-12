@@ -16,7 +16,7 @@
             android:textStyle="bold"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:text="内容" />
+            android:text="@string/state_content" />
 
     </com.drake.statelayout.StateLayout>
 </layout>

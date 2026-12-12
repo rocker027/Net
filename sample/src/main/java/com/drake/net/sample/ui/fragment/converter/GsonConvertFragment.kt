@@ -13,12 +13,7 @@ class GsonConvertFragment :
     BaseConvertFragment<FragmentCustomConvertBinding>(R.layout.fragment_custom_convert) {
 
     override fun initView() {
-        binding.tvConvertTip.text = """
-            1. Google官方出品
-            2. Json解析库Java上的老牌解析库
-            3. 不支持Kotlin构造参数默认值
-            4. 支持动态解析
-        """.trimIndent()
+        binding.tvConvertTip.setText(R.string.tip_gson)
 
         scopeNetLife {
             binding.tvFragment.text = Get<GameModel>(Api.GAME) {

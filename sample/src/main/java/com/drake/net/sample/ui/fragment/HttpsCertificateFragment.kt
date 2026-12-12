@@ -36,7 +36,7 @@ class HttpsCertificateFragment :
                 }
             }.await()
         }.catch {
-            binding.tvResponse.text = "请先在 assets 提供与目标站点匹配的 https.certificate，并检查证书及连接"
+            binding.tvResponse.setText(R.string.certificate_hint)
         }
     }
 

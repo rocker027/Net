@@ -4,8 +4,6 @@ import android.app.Activity
 import android.net.Uri
 import com.drake.engine.base.EngineFragment
 import com.drake.net.Post
-import com.drake.net.component.Progress
-import com.drake.net.interfaces.ProgressListener
 import com.drake.net.sample.R
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.contract.AlbumSelectContract
@@ -19,7 +17,7 @@ import java.io.File
 class UploadFileFragment : EngineFragment<FragmentUploadFileBinding>(R.layout.fragment_upload_file) {
     private val albumSelectLauncher = registerForActivityResult(AlbumSelectContract()) {
         when (it.code) {
-            Activity.RESULT_CANCELED -> TipUtils.toast("取消图片选择")
+            Activity.RESULT_CANCELED -> TipUtils.toast(getString(R.string.selection_cancelled))
             Activity.RESULT_OK -> uploadUri(it.uri)
         }
     }
@@ -34,33 +32,21 @@ class UploadFileFragment : EngineFragment<FragmentUploadFileBinding>(R.layout.fr
     }
 
     private fun uploadFile() {
+        val listener = viewLifecycleOwner.transferProgress(binding.seek, binding.tvProgress, R.string.progress_upload)
         scopeNetLife {
             Post<String>(Api.UPLOAD) {
                 param("file", getRandomFile())
-                addUploadListener(object : ProgressListener() {
-                    override fun onProgress(p: Progress) {
-                        binding.seek.post {
-                            binding.seek.progress = p.progress()
-                            binding.tvProgress.text = "上传进度: ${p.progress()}% 上传速度: ${p.speedSize()}     " + "\n\n文件大小: ${p.totalSize()}  已上传: ${p.currentSize()}  剩余大小: ${p.remainSize()}" + "\n\n已使用时间: ${p.useTime()}  剩余时间: ${p.remainTime()}"
-                        }
-                    }
-                })
+                addUploadListener(listener)
             }.await()
         }
     }
 
     private fun uploadUri(uri: Uri?) {
+        val listener = viewLifecycleOwner.transferProgress(binding.seek, binding.tvProgress, R.string.progress_upload)
         scopeNetLife {
             Post<String>(Api.UPLOAD) {
                 param("file", uri)
-                addUploadListener(object : ProgressListener() {
-                    override fun onProgress(p: Progress) {
-                        binding.seek.post {
-                            binding.seek.progress = p.progress()
-                            binding.tvProgress.text = "上传进度: ${p.progress()}% 上传速度: ${p.speedSize()}     " + "\n\n文件大小: ${p.totalSize()}  已上传: ${p.currentSize()}  剩余大小: ${p.remainSize()}" + "\n\n已使用时间: ${p.useTime()}  剩余时间: ${p.remainTime()}"
-                        }
-                    }
-                })
+                addUploadListener(listener)
             }.await()
         }
     }

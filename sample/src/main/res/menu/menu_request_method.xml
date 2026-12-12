@@ -3,29 +3,29 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/get"
-        android:title="GET" />
+        android:title="@string/request_method_get" />
     <item
         android:id="@+id/post"
-        android:title="POST" />
+        android:title="@string/request_method_post" />
     <item
         android:id="@+id/head"
-        android:title="HEAD" />
+        android:title="@string/request_method_head" />
     <item
         android:id="@+id/trace"
-        android:title="TRACE" />
+        android:title="@string/request_method_trace" />
     <item
         android:id="@+id/options"
-        android:title="OPTIONS" />
+        android:title="@string/request_method_options" />
     <item
         android:id="@+id/delete"
-        android:title="DELETE" />
+        android:title="@string/request_method_delete" />
     <item
         android:id="@+id/put"
-        android:title="PUT" />
+        android:title="@string/request_method_put" />
     <item
         android:id="@+id/patch"
-        android:title="PATCH" />
+        android:title="@string/request_method_patch" />
     <item
         android:id="@+id/json"
-        android:title="JSON" />
+        android:title="@string/request_method_json" />
 </menu>

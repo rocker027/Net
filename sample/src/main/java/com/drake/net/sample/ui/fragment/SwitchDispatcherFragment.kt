@@ -6,6 +6,7 @@ import com.drake.net.sample.databinding.FragmentSwitchDispatcherBinding
 import com.drake.net.utils.scopeLife
 import com.drake.net.utils.withIO
 import com.drake.net.utils.withMain
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 
@@ -16,13 +17,13 @@ class SwitchDispatcherFragment :
         scopeLife {
 
             // 点击函数名查看更多相关函数
-            launch {
-                val data = withMain {
+            launch(Dispatchers.IO) {
+                withMain<String> {
                     "异步调度器切换到主线程"
                 }
             }
 
-            val data = withIO {
+            withIO<String> {
                 "主线程切换到IO调度器"
             }
         }

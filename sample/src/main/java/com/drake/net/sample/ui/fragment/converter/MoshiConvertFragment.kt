@@ -13,13 +13,7 @@ class MoshiConvertFragment :
     BaseConvertFragment<FragmentCustomConvertBinding>(R.layout.fragment_custom_convert) {
 
     override fun initView() {
-        binding.tvConvertTip.text = """
-            1. Square出品的JSON解析库
-            2. 支持Kotlin构造默认值
-            3. 具备注解和反射两种使用方式
-            4. 非可选类型反序列化时赋值Null会抛出异常
-            5, 不支持动态解析
-        """.trimIndent()
+        binding.tvConvertTip.setText(R.string.tip_moshi)
 
         scopeNetLife {
             binding.tvFragment.text = Get<GameModel>(Api.GAME) {

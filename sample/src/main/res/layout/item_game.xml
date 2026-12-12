@@ -10,27 +10,21 @@
             type="com.drake.net.sample.model.GameModel.Data" />
     </data>
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/item"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="100dp"
+        android:layout_margin="16dp"
+        android:background="@drawable/bg_card"
+        android:foreground="?selectableItemBackgroundBorderless">
 
-        <FrameLayout
-            android:id="@+id/item"
+        <TextView
+            android:text="@{m.name}"
+            tools:text="1"
+            android:textStyle="bold"
+            android:gravity="center"
             android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:layout_margin="16dp"
-            android:background="@drawable/bg_card"
-            android:foreground="?selectableItemBackgroundBorderless">
+            android:layout_height="match_parent" />
 
-            <TextView
-                android:text="@{m.name}"
-                tools:text="1"
-                android:textStyle="bold"
-                android:gravity="center"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-        </FrameLayout>
-
-    </LinearLayout>
+    </FrameLayout>
 </layout>

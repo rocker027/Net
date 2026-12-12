@@ -14,13 +14,13 @@
             android:id="@+id/btn_trust_certificate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="使用系统信任证书" />
+            android:text="@string/system_certificate" />
 
         <Button
             android:id="@+id/btn_import_certificate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="导入证书" />
+            android:text="@string/import_certificate" />
 
         <TextView
             android:id="@+id/tvResponse"

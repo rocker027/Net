@@ -2,14 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/serializationConvertFragment"
-        android:title="SerializationConverter(★★★★★)" />
+        android:title="@string/converter_serialization" />
     <item
         android:id="@+id/gsonConvertFragment"
-        android:title="GsonConverter(★★★)" />
+        android:title="@string/converter_gson" />
     <item
         android:id="@+id/fastJsonConvertFragment"
-        android:title="FastJsonConverter(★★★)" />
+        android:title="@string/converter_fast_json" />
     <item
         android:id="@+id/moshiConvertFragment"
-        android:title="MoshiConverter(★★)" />
+        android:title="@string/converter_moshi" />
 </menu>

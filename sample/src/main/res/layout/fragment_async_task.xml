@@ -15,7 +15,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:textStyle="bold"
-            android:text="等待2秒" />
+            android:text="@string/waiting_two_seconds" />
 
     </FrameLayout>
 </layout>

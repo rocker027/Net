@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:networkSecurityConfig="@xml/demo_network_security_config" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- API 24 起才由平台套用本機示範服務的明文例外。 -->
+    <application android:networkSecurityConfig="@xml/demo_network_security_config"
+        tools:targetApi="n" />
 </manifest>

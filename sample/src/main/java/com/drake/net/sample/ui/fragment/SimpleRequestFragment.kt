@@ -2,9 +2,6 @@
 
 package com.drake.net.sample.ui.fragment
 
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import com.drake.engine.base.EngineFragment
 import com.drake.net.*
 import com.drake.net.sample.R
@@ -17,7 +14,21 @@ class SimpleRequestFragment :
     EngineFragment<FragmentSimpleRequestBinding>(R.layout.fragment_simple_request) {
 
     override fun initView() {
-        setHasOptionsMenu(true)
+        bindMenu(R.menu.menu_request_method) { item ->
+            when (item.itemId) {
+                R.id.get -> GET()
+                R.id.post -> POST()
+                R.id.head -> HEAD()
+                R.id.trace -> TRACE()
+                R.id.options -> OPTIONS()
+                R.id.delete -> DELETE()
+                R.id.put -> PUT()
+                R.id.patch -> PATCH()
+                R.id.json -> JSON()
+                else -> return@bindMenu false
+            }
+            true
+        }
     }
 
     override fun initData() {
@@ -97,25 +108,4 @@ class SimpleRequestFragment :
             }.await()
         }
     }
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-        inflater.inflate(R.menu.menu_request_method, menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.get -> GET()
-            R.id.post -> POST()
-            R.id.head -> HEAD()
-            R.id.trace -> TRACE()
-            R.id.options -> OPTIONS()
-            R.id.delete -> DELETE()
-            R.id.put -> PUT()
-            R.id.patch -> PATCH()
-            R.id.json -> JSON()
-        }
-        return super.onOptionsItemSelected(item)
-    }
-
 }

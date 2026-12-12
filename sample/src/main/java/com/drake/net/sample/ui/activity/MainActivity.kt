@@ -1,8 +1,13 @@
 package com.drake.net.sample.ui.activity
 
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.core.view.GravityCompat
-import androidx.navigation.findNavController
+import androidx.core.view.doOnLayout
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.fragment.FragmentNavigator
+import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupWithNavController
 import com.bumptech.glide.Glide
@@ -19,7 +24,8 @@ class MainActivity : EngineActivity<ActivityMainBinding>(R.layout.activity_main)
     override fun initView() {
         immersive(binding.toolbar, true)
         setSupportActionBar(binding.toolbar)
-        val navController = findNavController(R.id.nav)
+        val navController = (supportFragmentManager.findFragmentById(R.id.nav) as NavHostFragment).navController
+        bindDrawerBackPress(binding.drawer)
 
         Glide.with(this)
             .load("https://avatars.githubusercontent.com/u/21078112?v=4")
@@ -39,17 +45,21 @@ class MainActivity : EngineActivity<ActivityMainBinding>(R.layout.activity_main)
 
     override fun initData() {
     }
-
-    override fun onBackPressed() {
-        if (binding.drawer.isDrawerOpen(GravityCompat.START)) binding.drawer.closeDrawers() else super.onBackPressed()
-    }
 }
 
+internal fun ComponentActivity.bindDrawerBackPress(drawer: DrawerLayout) {
+    val back = onBackPressedDispatcher.addCallback(this, drawer.isDrawerOpen(GravityCompat.START)) {
+        drawer.closeDrawers()
+    }
+    // 旋轉後，抽屜可能在第一次 layout 之前恢復為開啟狀態。
+    drawer.doOnLayout { back.isEnabled = drawer.isDrawerOpen(GravityCompat.START) }
+    drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+        override fun onDrawerOpened(drawerView: View) {
+            back.isEnabled = true
+        }
 
-
-
-
-
-
-
-
+        override fun onDrawerClosed(drawerView: View) {
+            back.isEnabled = false
+        }
+    })
+}

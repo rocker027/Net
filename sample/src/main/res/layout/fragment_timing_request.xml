@@ -23,21 +23,21 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="50dp"
-            android:text="Waiting..." />
+            android:text="@string/timer_waiting" />
 
         <Button
             android:id="@+id/btnRepeat"
             click="@{v}"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="请求指定次数" />
+            android:text="@string/timer_limited" />
 
         <Button
             android:id="@+id/infinityRepeat"
             click="@{v}"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="无限循环请求" />
+            android:text="@string/timer_unlimited" />
 
         <Button
             android:id="@+id/btnCancel"
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="30dp"
-            android:text="取消请求" />
+            android:text="@string/cancel_request" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 </layout>

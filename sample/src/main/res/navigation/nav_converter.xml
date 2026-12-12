@@ -8,18 +8,18 @@
     <fragment
         android:id="@+id/serializationConvertFragment"
         android:name="com.drake.net.sample.ui.fragment.converter.SerializationConvertFragment"
-        android:label="Serialization" />
+        android:label="@string/nav_serialization" />
     <fragment
         android:id="@+id/gsonConvertFragment"
         android:name="com.drake.net.sample.ui.fragment.converter.GsonConvertFragment"
-        android:label="Gson"
+        android:label="@string/nav_gson"
         tools:layout="@layout/fragment_custom_convert" />
     <fragment
         android:id="@+id/fastJsonConvertFragment"
         android:name="com.drake.net.sample.ui.fragment.converter.FastJsonConvertFragment"
-        android:label="FastJson" />
+        android:label="@string/nav_fast_json" />
     <fragment
         android:id="@+id/moshiConvertFragment"
         android:name="com.drake.net.sample.ui.fragment.converter.MoshiConvertFragment"
-        android:label="Moshi" />
+        android:label="@string/nav_moshi" />
 </navigation>

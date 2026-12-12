@@ -12,14 +12,7 @@ class SerializationConvertFragment :
     BaseConvertFragment<FragmentCustomConvertBinding>(R.layout.fragment_custom_convert) {
 
     override fun initView() {
-        binding.tvConvertTip.text = """
-            1. kotlin官方出品, 推荐使用 
-            2. kotlinx.serialization 是Kotlin上是最完美的序列化工具 
-            3. 支持多种反序列化数据类型Pair/枚举/Map...
-            4. 多配置选项
-            5. 支持动态解析
-            6. 支持ProtoBuf/CBOR/JSON等数据
-        """.trimIndent()
+        binding.tvConvertTip.setText(R.string.tip_serialization)
 
         scopeNetLife {
             val data = Get<GameModel>(Api.GAME) {

@@ -16,7 +16,7 @@ class UniqueRequestFragment :
 
     override fun initView() {
         binding.btnRequest.setOnClickListener {
-            binding.tvResult.text = "请求中"
+            binding.tvResult.setText(R.string.request_in_progress)
             scope?.cancel() // 如果存在则取消
 
             scope = scopeNetLife {

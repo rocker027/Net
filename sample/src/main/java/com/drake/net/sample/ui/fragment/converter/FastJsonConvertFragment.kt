@@ -13,10 +13,7 @@ class FastJsonConvertFragment :
     BaseConvertFragment<FragmentCustomConvertBinding>(R.layout.fragment_custom_convert) {
 
     override fun initView() {
-        binding.tvConvertTip.text = """
-            1. 阿里巴巴出品的Json解析库
-            2. 引入kotlin-reflect库可以支持kotlin默认值
-        """.trimIndent()
+        binding.tvConvertTip.setText(R.string.tip_fast_json)
 
         scopeNetLife {
             binding.tvFragment.text = Get<GameModel>(Api.GAME) {

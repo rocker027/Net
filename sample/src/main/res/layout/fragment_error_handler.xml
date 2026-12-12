@@ -15,7 +15,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:textStyle="bold"
-            android:text="LogCat查看请求返回的错误信息" />
+            android:text="@string/request_error_hint" />
 
     </FrameLayout>
 </layout>

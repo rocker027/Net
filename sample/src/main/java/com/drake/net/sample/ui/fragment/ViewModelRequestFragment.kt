@@ -16,7 +16,7 @@ class ViewModelRequestFragment :
     override fun initView() {
 
         // 直接将用户信息绑定到视图上
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
         binding.m = userViewModel
 
         // 动作开始拉取服务器数据
@@ -30,7 +30,7 @@ class ViewModelRequestFragment :
         scopeNetLife {
             val configAsync = HttpUtils.getConfigAsync(this)
             // 经常使用的请求可以封装函数
-            val userInfo = HttpUtils.getUser()
+            HttpUtils.getUser()
             configAsync.await() // 实际上在getUser之前就发起请求, 此处只是等待结果, 这就是并发请求
         }
     }

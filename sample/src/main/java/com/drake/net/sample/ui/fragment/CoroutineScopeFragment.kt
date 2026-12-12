@@ -22,7 +22,7 @@ class CoroutineScopeFragment :
         // 其作用域在Activity或者Fragment销毁(onDestroy)时被动取消 [scopeNetLife]
         scopeLife {
             delay(2000)
-            binding.tvFragment.text = "任务结束"
+            binding.tvFragment.setText(R.string.task_finished)
         }
 
         // 自定义取消跟随的生命周期, 失去焦点时立即取消作用域
