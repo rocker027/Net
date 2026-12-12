@@ -109,6 +109,21 @@ class SampleLayoutTest {
         assertEquals(0, menu().size())
     }
 
+    @Test fun drawerRestoredBeforeFirstLayoutStillConsumesBack() {
+        val binding = ActivityMainBinding.inflate(inflater)
+        val drawer = binding.drawer
+        var delegated = false
+        val dispatcher = activity.onBackPressedDispatcher
+        dispatcher.addCallback(activity) { delegated = true }
+        activity.bindDrawerBackPress(drawer)
+        drawer.openDrawer(GravityCompat.START, false)
+        activity.setContentView(binding.root)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(drawer.isDrawerOpen(GravityCompat.START))
+        dispatcher.onBackPressed()
+        assertFalse(delegated)
+    }
+
     @Test fun transferLabelsKeepThePercentSpacingAndEachFieldInOrder() {
         for ((format, action) in listOf(R.string.progress_download to "下载", R.string.progress_upload to "上传")) {
             val actual = activity.getString(format, 37, "A", "B", "C", "D", "E", "F")

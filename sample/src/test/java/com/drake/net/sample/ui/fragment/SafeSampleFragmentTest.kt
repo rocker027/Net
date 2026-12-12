@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import com.drake.net.NetConfig
 import com.drake.net.okhttp.toNetOkhttp
+import com.drake.net.request.uploadListeners
 import com.drake.net.sample.R
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.converter.SerializationConverter
@@ -39,7 +40,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.io.File
+import java.io.RandomAccessFile
 import java.time.Duration
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -238,6 +241,30 @@ class SafeSampleFragmentTest {
         assertEquals(Api.UPLOAD, upload.url.encodedPath)
         assertEquals("POST", upload.method)
         assertEquals("multipart", upload.body?.contentType()?.type)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun cancelledPickerShowsFeedbackWithoutUploadingAndFileButtonStillWorks() {
+        val root = show(UploadFileFragment())
+        root.findViewById<View>(R.id.btnUri).performClick()
+        val activity = shadowOf(host.get())
+        val picker = activity.nextStartedActivityForResult
+        activity.receiveResult(picker.intent, Activity.RESULT_CANCELED, Intent())
+        main.idle()
+        assertEquals("取消图片选择", ShadowToast.getTextOfLatestToast())
+        assertTrue(requests.isEmpty())
+
+        // 只在 Robolectric 沙箱建立稀疏檔，攔截器不傳輸檔案內容。
+        val file = File(root.context.filesDir, "uploadFile.apk")
+        RandomAccessFile(file, "rw").use { it.setLength(30L * 1024 * 1024) }
+        root.findViewById<View>(R.id.btnFile).performClick()
+        awaitUi { requests.isNotEmpty() }
+        val upload = requests.remove()
+        assertEquals(Api.UPLOAD, upload.url.encodedPath)
+        val body = requireNotNull(upload.body)
+        assertEquals("multipart", body.contentType()?.type)
+        assertTrue(body.contentLength() > file.length())
+        assertEquals(1, upload.uploadListeners().size)
         assertTrue(requests.isEmpty())
     }
 
