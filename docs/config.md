@@ -55,6 +55,21 @@ NetConfig.initialize(Api.HOST, this) {
 
 僅處理 408、502、503 和 504，收到 `Retry-After` 就直接交回呼叫端。OkHttp 自己的重新導向、連線復原與後續請求規則仍然適用。建立訂單等寫入需要服務端提供冪等保證，不能靠重試次數保證只執行一次。
 
+### 為重試設定總逾時
+
+Net 不預設整筆請求的時間上限。下例由 App 針對單次 GET 設定 5 秒，初次送出和最多兩次重試共用同一個 OkHttp Call。若共用 client 已安裝重試攔截器，請省略下方的 `addInterceptor`。
+
+```kotlin
+val text = netGet<String>("/config") {
+    setClient {
+        callTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+        addInterceptor(RetryInterceptor(2))
+    }
+}
+```
+
+當 Call 在等待標頭或讀取回應時到達總逾時，仍在等待的協程可透過 `netResult` 取得 `NetErrorKind.TIMEOUT`。取消協程仍會拋出取消例外。這個限時不包含 App 後續的運算、其他 Call 或 UI 排程。若需要限制整段業務流程，請由呼叫端決定協程的生命週期。
+
 ## 多域名
 
 Net可随时变更请求域名, 以下介绍三种方式

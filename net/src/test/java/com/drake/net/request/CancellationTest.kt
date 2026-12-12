@@ -14,6 +14,7 @@ import com.drake.net.interfaces.ProgressListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -92,6 +93,27 @@ class CancellationTest {
         val elapsedMs = (System.nanoTime() - start) / 1_000_000
         assertNull(body)
         assertTrue("elapsed=${elapsedMs}ms", elapsedMs < 2_000)
+    }
+
+    @Test
+    fun cancellingEitherAwaitDuringBodyReadRemainsCancellationWithACallTimeout() = runBlocking {
+        serveSlowBody()
+        repeat(2) { index ->
+            val started = CompletableDeferred<Unit>()
+            val id = Any()
+            val request = Net.get(server.url("/large").toString()) {
+                setId(id)
+                setClient { callTimeout(10, TimeUnit.SECONDS) }
+                addDownloadListener(onFirstProgress(started))
+            }
+            val task = async {
+                if (index == 0) request.await<String>() else request.await<String>(String::class.java)
+            }
+            withTimeout(5_000) { started.await() }
+            assertTrue(Net.cancelId(id))
+            withTimeout(2_000) { task.join() }
+            assertTrue(task.isCancelled)
+        }
     }
 
     @Test

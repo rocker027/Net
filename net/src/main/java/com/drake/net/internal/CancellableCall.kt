@@ -24,6 +24,8 @@
 
 package com.drake.net.internal
 
+import com.drake.net.exception.NetSocketTimeoutException
+import com.drake.net.exception.causes
 import com.drake.net.response.closeOnConversionFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -34,6 +36,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Response
+import java.io.InterruptedIOException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -66,10 +69,15 @@ internal suspend fun <R> Call.executeCancellable(convert: (Response) -> R): R {
                     if (!finished.get()) this@executeCancellable.cancel()
                 }
             }
+            val started = System.nanoTime()
             try {
                 convert(execute()).also { pending = it as? Response }
             } catch (e: Throwable) {
                 if (e !is CancellationException && (!isActive || isCanceled())) {
+                    // OkHttp 到達 callTimeout 也會取消 Call。只有仍在等待結果的協程可收到逾時。
+                    if (isActive && expiredDuringIo(started, e)) {
+                        throw NetSocketTimeoutException(request(), "Call timeout", e)
+                    }
                     throw CancellationException("Call canceled", e)
                 }
                 throw e
@@ -82,4 +90,12 @@ internal suspend fun <R> Call.executeCancellable(convert: (Response) -> R): R {
         pending?.closeOnConversionFailure(failure)
         throw failure
     }
+}
+
+private fun Call.expiredDuringIo(started: Long, failure: Throwable): Boolean {
+    val limit = timeout()
+    val now = System.nanoTime()
+    val expired = (limit.timeoutNanos() > 0 && now - started >= limit.timeoutNanos()) ||
+        (limit.hasDeadline() && now - limit.deadlineNanoTime() >= 0)
+    return expired && failure.causes().any { it is InterruptedIOException }
 }
