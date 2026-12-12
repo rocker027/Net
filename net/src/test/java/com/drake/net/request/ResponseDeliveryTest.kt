@@ -10,6 +10,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
 import okio.ForwardingSource
 import okio.buffer
@@ -49,6 +51,42 @@ class ResponseDeliveryTest {
 
     @Test fun convertedBodyIsAlreadyClosedBeforeCancellation() =
         deliver(cancelPending = true, streaming = false)
+
+    @Test fun cancelledReifiedAwaitClosesUndeliveredResponse() =
+        deliver(true, true) { url, configure -> Net.get(url, block = configure).await() }
+
+    @Test fun cancelledTypedAwaitClosesUndeliveredResponse() =
+        deliver(true, true) { url, configure -> Net.get(url, block = configure).await(Response::class.java) }
+
+    @Test fun bothAwaitOverloadsTransferReadableResponsesToTheCaller() {
+        deliver(false, true) { url, configure -> Net.get(url, block = configure).await() }
+        deliver(false, true) { url, configure -> Net.get(url, block = configure).await(Response::class.java) }
+    }
+
+    @Test fun cancellingBeforeDeliveryReleasesTheConnectionForTheNextRequest() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("first"))
+            server.enqueue(MockResponse().setBody("second"))
+            val url = server.url("/delivery").toString()
+            val client = OkHttpClient.Builder().toNetOkhttp().build()
+            val caller = Caller()
+            val scope = CoroutineScope(caller + SupervisorJob())
+            try {
+                val task = scope.async { Net.get(url) { okHttpClient = client }.await<Response>().use { fail() } }
+                caller.next().run()
+                val resume = caller.next()
+                task.cancel()
+                resume.run()
+                assertTrue(task.isCancelled)
+                assertEquals("second", Net.get(url) { okHttpClient = client }.execute<String>())
+                assertEquals(0, server.takeRequest(2, TimeUnit.SECONDS)?.sequenceNumber)
+                assertEquals(1, server.takeRequest(2, TimeUnit.SECONDS)?.sequenceNumber)
+            } finally {
+                scope.cancel()
+                client.connectionPool.evictAll()
+            }
+        }
+    }
 
     @Test fun cancellationAfterSelectionClosesOnlyTheUndeliveredWinner() =
         cancelAfterSelection { sources, group -> fastest(sources, group) }
@@ -105,7 +143,13 @@ class ResponseDeliveryTest {
                 .code(200).message("OK").body(raw).build()
         }.build()
 
-    private fun deliver(cancelPending: Boolean, streaming: Boolean) {
+    private fun deliver(
+        cancelPending: Boolean,
+        streaming: Boolean,
+        fetch: suspend (String, UrlRequest.() -> Unit) -> Response = { url, configure ->
+            netGet(url, block = configure)
+        }
+    ) {
         val caller = Caller()
         val scope = CoroutineScope(caller + SupervisorJob())
         val group = Any()
@@ -114,7 +158,7 @@ class ResponseDeliveryTest {
         val configure: UrlRequest.() -> Unit = { okHttpClient = client; setGroup(group) }
         val task = scope.async {
             val url = "https://example.test/pending"
-            if (streaming) netGet<Response>(url, block = configure).use { it.body?.string() }
+            if (streaming) fetch(url, configure).use { it.body?.string() }
             else netGet<String>(url, block = configure)
         }
         try {
