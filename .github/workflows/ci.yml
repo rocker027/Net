@@ -76,6 +76,7 @@ jobs:
         with:
           name: android-builds
           path: |
+            dist/aar/Net-*.aar
             net/build/outputs/aar/net-release.aar
             sample/build/outputs/apk/debug/net-sample.apk
           if-no-files-found: error

@@ -68,6 +68,9 @@ def add_consumer_sources(client):
                                       ("groupId", "artifactId", "version", "packaging"))
     verify((group, name, version, packaging) == ("com.github.rocker027", "Net", "3.7.0-compat.2", "aar"),
            "Release POM 座標及格式正確")
+    versioned_aar = ROOT / "dist/aar" / f"{name}-{version}.aar"
+    verify(versioned_aar.is_file() and versioned_aar.read_bytes() == (client.parent / "net-release.aar").read_bytes(),
+           "版本化 AAR 檔名符合 Release POM，內容與原始 AAR 相同")
     dependencies = {(item.findtext("{*}groupId"), item.findtext("{*}artifactId"), item.findtext("{*}scope"))
                     for item in project.findall("{*}dependencies/{*}dependency")}
     verify(dependencies == {
@@ -80,7 +83,7 @@ def add_consumer_sources(client):
     module = client / "repo" / group.replace(".", "/") / name / version
     module.mkdir(parents=True)
     shutil.copyfile(pom, module / f"{name}-{version}.pom")
-    shutil.copyfile(client.parent / "net-release.aar", module / f"{name}-{version}.aar")
+    shutil.copyfile(versioned_aar, module / versioned_aar.name)
     shutil.copytree(ROOT / "tools/consumer", client / "src/main/java")
     with (client / "build.gradle").open("a") as build:
         build.write("""apply plugin: 'kotlin-android'

@@ -12,7 +12,10 @@ com.github.rocker027:Net:3.7.0-compat.2
 
 ## 本機消費端接入（已產出 AAR）
 
-在本 fork 目錄執行：
+只需要帶版本號的 AAR 時，在專案根目錄執行 `./gradlew :net:assembleRelease`。
+Gradle 會依 Maven 的套件名稱和版本自動產生 `dist/aar/Net-3.7.0-compat.2.aar`，保留原始 AAR，且不會發布至 Maven 倉庫。
+
+若要同時發布到兩個本機 Maven 倉庫，執行以下命令。
 
 ```bash
 ./gradlew :net:assembleRelease \
@@ -25,7 +28,7 @@ com.github.rocker027:Net:3.7.0-compat.2
 | 用途 | 路徑 |
 | --- | --- |
 | 原始 AAR | `net/build/outputs/aar/net-release.aar` |
-| 方便拷貝 | `dist/aar/Net-3.7.0-compat.2.aar`（`dist/` 不入庫，需手動從原始 AAR 複製） |
+| 帶版本號的 AAR | `dist/aar/Net-3.7.0-compat.2.aar`（自動產生，`dist/` 不入庫） |
 | 本地 Maven 倉庫 | `dist/maven/` |
 | mavenLocal | `~/.m2/repository/com/github/rocker027/Net/3.7.0-compat.2/` |
 

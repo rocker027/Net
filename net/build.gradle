@@ -77,6 +77,17 @@ dependencies {
 }
 
 afterEvaluate {
+    def releaseAarName = "${netPublishArtifact}-${netPublishVersion}.aar"
+    def exportReleaseAar = tasks.register("exportReleaseAar", Copy) {
+        inputs.property("releaseAarName", releaseAarName)
+        from(tasks.named("bundleReleaseAar").flatMap { it.archiveFile })
+        into(rootProject.layout.projectDirectory.dir("dist/aar"))
+        rename { releaseAarName }
+    }
+    tasks.named("assembleRelease") {
+        dependsOn(exportReleaseAar)
+    }
+
     publishing {
         publications {
             release(MavenPublication) {
