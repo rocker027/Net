@@ -1,44 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:context=".ui.fragment.UniqueRequestFragment">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:text="@string/unique_request_hint"
-            android:textSize="12sp"
-            app:layout_constraintTop_toTopOf="parent" />
+        <LinearLayout style="@style/NetPage">
 
-        <Button
-            android:id="@+id/btnRequest"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="@string/send_request"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/unique_request_hint" />
 
-        <TextView
-            android:id="@+id/tvResult"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:gravity="center"
-            android:paddingHorizontal="16dp"
-            android:textColor="@color/black"
-            app:layout_constraintTop_toBottomOf="@id/btnRequest"
-            tools:text="请求结果" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRequest"
+                style="@style/NetAction"
+                android:text="@string/send_request" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            <TextView
+                android:id="@+id/tvResult"
+                style="@style/NetOutput"
+                android:text="@string/waiting_request"
+                tools:text="Request Success : POST" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

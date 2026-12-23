@@ -1,0 +1,7 @@
+<resources>
+    <dimen name="page_gutter">20dp</dimen>
+    <dimen name="page_max_width">760dp</dimen>
+    <dimen name="action_gap">8dp</dimen>
+    <dimen name="section_gap">24dp</dimen>
+    <dimen name="surface_radius">16dp</dimen>
+</resources>

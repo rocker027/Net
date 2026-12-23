@@ -6,14 +6,14 @@ import com.drake.net.Get
 import com.drake.net.sample.R
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.databinding.FragmentTimingRequestBinding
+import com.drake.net.scope.AndroidScope
 import com.drake.net.utils.scopeNetLife
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 
 class TimingRequestFragment : EngineFragment<FragmentTimingRequestBinding>(R.layout.fragment_timing_request) {
 
-    private var scope: CoroutineScope? = null
+    private var scope: AndroidScope? = null
 
     override fun initView() {
         binding.v = this
@@ -26,8 +26,18 @@ class TimingRequestFragment : EngineFragment<FragmentTimingRequestBinding>(R.lay
         when (v) {
             binding.btnRepeat -> repeatRequest()
             binding.infinityRepeat -> infinityRequest()
-            binding.btnCancel -> scope?.cancel()
+            binding.btnCancel -> {
+                scope?.cancel()
+                scope = null
+                binding.btnCancel.isEnabled = false
+                binding.tvContent.setText(R.string.poll_cancelled)
+            }
         }
+    }
+
+    override fun onDestroyView() {
+        scope = null
+        super.onDestroyView()
     }
 
     private fun repeatRequest() = poll(10)
@@ -36,13 +46,24 @@ class TimingRequestFragment : EngineFragment<FragmentTimingRequestBinding>(R.lay
 
     private fun poll(limit: Int?) {
         scope?.cancel()
-        scope = scopeNetLife {
+        binding.btnCancel.isEnabled = true
+        binding.tvContent.setText(R.string.request_in_progress)
+        scope = scopeNetLife(dispatcher = Dispatchers.Main.immediate) {
             var count = 0
             while (limit == null || count < limit) {
                 delay(1_000)
-                binding.tvContent.text = Get<String>(Api.TIME).await()
+                val time = Get<String>(Api.TIME).await()
                 count++
+                val label = if (count == limit) R.string.poll_done else R.string.poll_count
+                binding.tvContent.text = getString(label, count, time)
             }
+            binding.btnCancel.isEnabled = false
+            scope = null
+        }.catch {
+            if (scope !== this) return@catch
+            scope = null
+            binding.btnCancel.isEnabled = false
+            binding.tvContent.setText(R.string.request_retry)
         }
     }
 }

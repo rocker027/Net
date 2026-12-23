@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <FrameLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:context=".ui.fragment.ExceptionTraceFragment">
 
-        <TextView
-            android:id="@+id/tvFragment"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:textStyle="bold"
-            android:text="@string/console_hint" />
+        <LinearLayout style="@style/NetPage">
 
-    </FrameLayout>
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/trace_description" />
+
+            <TextView
+                android:id="@+id/tvFragment"
+                style="@style/NetOutput"
+                android:text="@string/console_hint"
+                tools:text="Request Success : GET" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

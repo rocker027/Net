@@ -57,35 +57,31 @@ class App : Application() {
 
             // 自定义全局加载对话框
             setDialogFactory {
-                BubbleDialog(it, "加载中....")
+                BubbleDialog(it, getString(R.string.state_loading))
             }
         }
 
-        initializeView()
-    }
-
-    /** 初始化第三方依赖库库 */
-    private fun initializeView() {
-
-        // 全局缺省页配置 [https://github.com/liangjingkanji/StateLayout]
-        StateConfig.apply {
-            emptyLayout = R.layout.layout_empty
-            loadingLayout = R.layout.layout_loading
-            errorLayout = R.layout.layout_error
-            setRetryIds(R.id.iv)
-        }
-
-
-        // 初始化SmartRefreshLayout, 这是自动下拉刷新和上拉加载采用的第三方库  [https://github.com/scwang90/SmartRefreshLayout/tree/master] V2版本
-        SmartRefreshLayout.setDefaultRefreshHeaderCreator { context, _ ->
-            MaterialHeader(context)
-        }
-
-        SmartRefreshLayout.setDefaultRefreshFooterCreator { context, _ ->
-            ClassicsFooter(context)
-        }
-
-        BRV.modelId = BR.m
+        initializeSampleViews()
     }
 }
 
+internal fun initializeSampleViews() {
+    // 全局缺省页配置 [https://github.com/liangjingkanji/StateLayout]
+    StateConfig.apply {
+        emptyLayout = R.layout.layout_empty
+        loadingLayout = R.layout.layout_loading
+        errorLayout = R.layout.layout_error
+        setRetryIds(R.id.iv, R.id.retry)
+    }
+
+    // 初始化SmartRefreshLayout, 这是自动下拉刷新和上拉加载采用的第三方库  [https://github.com/scwang90/SmartRefreshLayout/tree/master] V2版本
+    SmartRefreshLayout.setDefaultRefreshHeaderCreator { context, _ ->
+        MaterialHeader(context)
+    }
+
+    SmartRefreshLayout.setDefaultRefreshFooterCreator { context, _ ->
+        ClassicsFooter(context)
+    }
+
+    BRV.modelId = BR.m
+}

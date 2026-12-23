@@ -1,49 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 一般布局（无 <layout> 标签），由 ViewBinding 生成 FragmentModernViewBindingBinding。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp"
     tools:context=".modern.ModernViewBindingFragment">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:text="@string/modern_view_binding_hint" />
+    <LinearLayout style="@style/NetPage">
 
-    <Button
-        android:id="@+id/btnSuccess"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/request_success" />
+        <TextView
+            style="@style/NetBody"
+            android:text="@string/modern_view_binding_hint" />
 
-    <Button
-        android:id="@+id/btnHttpError"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/request_error" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSuccess"
+            style="@style/NetAction"
+            android:text="@string/request_success" />
 
-    <Button
-        android:id="@+id/btnSlow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/request_slow" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHttpError"
+            style="@style/NetSecondary"
+            android:text="@string/request_error" />
 
-    <ProgressBar
-        android:id="@+id/progress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSlow"
+            style="@style/NetSecondary"
+            android:text="@string/request_slow" />
 
-    <TextView
-        android:id="@+id/tvState"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/waiting_request" />
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="true"
+            android:visibility="gone"
+            tools:visibility="visible" />
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/tvState"
+            style="@style/NetOutput"
+            android:text="@string/waiting_request"
+            tools:text="@string/waiting_request" />
+    </LinearLayout>
+</ScrollView>

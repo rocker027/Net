@@ -1,22 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
     <com.drake.statelayout.StateLayout
-        android:layout_width="match_parent"
         android:id="@+id/state"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:context=".ui.fragment.StateLayoutFragment">
 
-        <TextView
-            android:id="@+id/tvFragment"
-            android:padding="32dp"
-            android:textStyle="bold"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:text="@string/state_content" />
+            android:layout_height="match_parent">
 
+            <LinearLayout style="@style/NetPage">
+
+                <TextView
+                    style="@style/NetBody"
+                    android:text="@string/state_description" />
+
+                <TextView
+                    android:id="@+id/tvFragment"
+                    style="@style/NetOutput"
+                    android:text="@string/state_content" />
+            </LinearLayout>
+        </ScrollView>
     </com.drake.statelayout.StateLayout>
 </layout>

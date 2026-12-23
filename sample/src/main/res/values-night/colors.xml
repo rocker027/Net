@@ -1,0 +1,12 @@
+<resources>
+    <color name="colorPrimary">#79DDC9</color>
+    <color name="onPrimary">#003831</color>
+    <color name="onSurface">#E2EFF3</color>
+    <color name="textSecond">#B1C6CD</color>
+    <color name="background">#0D191E</color>
+    <color name="surface">#18292F</color>
+    <color name="stroke">#80979E</color>
+    <color name="divider">#32484F</color>
+    <color name="errorText">#FFB4AB</color>
+    <color name="consoleSurface">#112F3C</color>
+</resources>

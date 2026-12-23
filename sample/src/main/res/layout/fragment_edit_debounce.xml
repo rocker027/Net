@@ -3,38 +3,59 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         tools:context=".ui.fragment.EditDebounceFragment">
 
-        <EditText
-            android:id="@+id/etInput"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/NetSearchField"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginHorizontal="32dp"
-            android:layout_marginTop="20dp"
-            android:inputType="text"
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:hint="@string/search_hint" />
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/page_gutter"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="@dimen/page_gutter"
+            app:hintEnabled="false">
 
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:minHeight="56dp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/searchStatus"
+            style="@style/NetBody"
+            android:layout_marginStart="@dimen/page_gutter"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="@dimen/page_gutter"
+            android:layout_marginBottom="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/search_guide"
+            android:textSize="14sp" />
 
         <com.drake.brv.PageRefreshLayout
             android:id="@+id/page"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:srlEnableRefresh="false">
+            android:visibility="gone"
+            app:srlEnableRefresh="false"
+            tools:visibility="visible">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="4"
+                tools:listitem="@layout/item_game" />
         </com.drake.brv.PageRefreshLayout>
-
     </LinearLayout>
 </layout>

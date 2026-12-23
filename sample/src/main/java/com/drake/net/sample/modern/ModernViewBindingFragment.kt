@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.drake.net.result.NetState
+import com.drake.net.sample.R
 import com.drake.net.sample.databinding.FragmentModernViewBindingBinding
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.flow.collect
@@ -41,7 +42,7 @@ class ModernViewBindingFragment : Fragment() {
                 // 全域错误只做即时提示，画面错误以 state 为准。
                 launch {
                     viewModel.errors.events.collect { failure ->
-                        Snackbar.make(view, "全域错误：${failure.displayReason()}", Snackbar.LENGTH_SHORT).show()
+                        Snackbar.make(view, getString(R.string.global_error, failure.displayReason()), Snackbar.LENGTH_SHORT).show()
                     }
                 }
             }

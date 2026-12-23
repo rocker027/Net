@@ -17,7 +17,7 @@ class SwitchDispatcherFragment :
         scopeLife {
 
             // 点击函数名查看更多相关函数
-            launch(Dispatchers.IO) {
+            val backOnMain = launch(Dispatchers.IO) {
                 withMain<String> {
                     "异步调度器切换到主线程"
                 }
@@ -26,6 +26,8 @@ class SwitchDispatcherFragment :
             withIO<String> {
                 "主线程切换到IO调度器"
             }
+            backOnMain.join()
+            binding.dispatchResult.setText(R.string.dispatch_complete)
         }
     }
 

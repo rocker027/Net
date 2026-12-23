@@ -2,8 +2,11 @@ package com.drake.net.body
 
 import com.drake.net.component.Progress
 import com.drake.net.interfaces.ProgressListener
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.MediaType
+import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import okio.BufferedSink
@@ -14,6 +17,33 @@ import org.junit.Test
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class BodyContractTest {
+    @Test fun multipartFieldsAreIndependentAcrossFilesAndPlainValues() {
+        val file = MultipartBody.Part.createFormData("upload", "diary #1.txt", "content".toRequestBody())
+        val field = MultipartBody.Part.createFormData("note", "body")
+        val raw = MultipartBody.Part.create("other".toRequestBody())
+        repeat(3) {
+            assertEquals("upload", file.name())
+            assertEquals("diary #1.txt", file.fileName())
+            assertEquals("diary #1.txt", file.value())
+            assertEquals("note", field.name())
+            assertNull(field.fileName())
+            assertEquals("body", field.value())
+            assertNull(raw.name())
+            assertNull(raw.fileName())
+        }
+    }
+
+    @Test fun multipartLookupPreservesWhitespaceAndFirstMatchRules() {
+        fun part(value: String) = MultipartBody.Part.create(
+            headersOf("Content-Disposition", value), "payload".toRequestBody()
+        )
+        val fields = part("form-data;\tname=\"first\"; name=\"second\"; filename=\"a;b\"")
+        assertEquals("first", fields.name())
+        assertEquals("a;b", fields.fileName())
+        assertNull(part("form-data;name=\"plain\"").name())
+        assertNull(part("form-data; filename=\"\"").fileName())
+    }
+
     @Test
     fun oneShotAndDuplexFlagsArePreserved() {
         val body = object : RequestBody() {

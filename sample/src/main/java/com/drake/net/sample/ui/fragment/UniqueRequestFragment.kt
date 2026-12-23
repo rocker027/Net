@@ -23,6 +23,8 @@ class UniqueRequestFragment :
                 val result = Post<String>(Api.TEXT).await()
                 Log.d("日志", "请求到结果") // 你一直重复点击"发起请求"按钮会发现永远无法拿到请求结果, 因为每次发起新的请求会取消未完成的
                 binding.tvResult.text = result
+            }.catch {
+                binding.tvResult.setText(R.string.request_retry)
             }
         }
     }

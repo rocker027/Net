@@ -1,22 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <FrameLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:context=".ui.fragment.SuperIntervalFragment">
 
-        <TextView
-            android:id="@+id/tvFragment"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:textSize="32sp"
-            tools:text="0"
-            android:textStyle="bold" />
+        <LinearLayout style="@style/NetPage">
 
-    </FrameLayout>
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/interval_description" />
+
+            <TextView
+                android:id="@+id/tvFragment"
+                style="@style/NetOutput"
+                android:text="@string/timer_waiting"
+                android:gravity="center"
+                android:textSize="32sp"
+                android:accessibilityLiveRegion="none"
+                tools:text="10" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/toggleTimer"
+                style="@style/NetAction"
+                android:text="@string/interval_pause" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/resetTimer"
+                style="@style/NetSecondary"
+                android:text="@string/interval_reset" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

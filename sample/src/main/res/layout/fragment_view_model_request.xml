@@ -10,38 +10,29 @@
 
     </data>
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
         tools:context=".ui.fragment.ViewModelRequestFragment">
 
-        <Button
-            android:id="@+id/btnFetchUserinfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/fetch_user"
-            android:textStyle="bold" />
+        <LinearLayout style="@style/NetPage">
 
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="400dp"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_input"
-            android:fadeScrollbars="true"
-            android:fillViewport="true">
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/view_model_description" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFetchUserinfo"
+                style="@style/NetAction"
+                android:text="@string/fetch_user" />
 
             <TextView
                 android:id="@+id/tvResponse"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="8dp"
+                style="@style/NetOutput"
+                android:textIsSelectable="true"
                 android:text="@{m.userInfo}"
-                android:textColor="#FFFFFF" />
-
-        </ScrollView>
-
-    </LinearLayout>
+                android:hint="@string/response_placeholder"
+                tools:text="@string/request_success" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

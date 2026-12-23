@@ -25,6 +25,8 @@ import com.drake.net.sample.databinding.ItemGameBinding
 import com.drake.net.sample.databinding.ItemPullListBinding
 import com.drake.net.sample.model.GameModel
 import com.drake.net.sample.ui.activity.bindDrawerBackPress
+import com.drake.net.sample.ui.activity.bindExampleFilter
+import com.drake.net.sample.databinding.LayoutDrawerNavHeaderBinding
 import com.drake.net.sample.ui.fragment.SimpleRequestFragment
 import com.drake.net.sample.ui.fragment.transferProgress
 import org.junit.After
@@ -63,6 +65,46 @@ class SampleLayoutTest {
         assertEquals(R.id.simple_request, destination.id)
         assertEquals("简单请求", binding.drawerNav.menu.findItem(destination.id).title)
         assertEquals("简单请求", destination.label)
+    }
+
+    @Test fun drawerFiltersWithoutRemovingRoutesAndRecoversFromNoMatches() {
+        val layout = ActivityMainBinding.inflate(inflater)
+        activity.setContentView(layout.root)
+        val nav = layout.drawerNav
+        val header = LayoutDrawerNavHeaderBinding.bind(nav.getHeaderView(0))
+        header.findExample.setText("  CoMpoSe ")
+        nav.bindExampleFilter(layout.drawer)
+        val host = activity.supportFragmentManager.findFragmentById(R.id.nav) as NavHostFragment
+        val entries = List(nav.menu.size()) { nav.menu.getItem(it) }
+        val ids = entries.map { it.itemId }
+        assertEquals(30, ids.size)
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(host.navController.graph.map { it.id }.toSet(), ids.toSet())
+        entries.forEach { assertNotNull(it.title.toString(), host.navController.graph.findNode(it.itemId)) }
+        assertEquals(listOf(R.id.modern_compose), entries.filter { it.isVisible }.map { it.itemId })
+        header.findExample.setText("不存在的示例")
+        assertTrue(entries.none { it.isVisible })
+        assertEquals(View.VISIBLE, header.noExample.visibility)
+        header.findExample.setText("")
+        assertTrue(entries.all { it.isVisible })
+        assertEquals(View.GONE, header.noExample.visibility)
+        assertEquals(R.id.simple_request, host.navController.currentDestination?.id)
+    }
+
+    @Test fun homeShortcutsOpenExamplesAndBackReturnsToRequest() {
+        val layout = ActivityMainBinding.inflate(inflater)
+        activity.setContentView(layout.root)
+        val host = activity.supportFragmentManager.findFragmentById(R.id.nav) as NavHostFragment
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        for ((button, destination) in listOf(R.id.openUpload to R.id.upload_file, R.id.openScenarios to R.id.modern_compose)) {
+            assertTrue(layout.nav.findViewById<View>(button).performClick())
+            main.idle()
+            assertEquals(destination, host.navController.currentDestination?.id)
+            activity.onBackPressedDispatcher.onBackPressed()
+            main.idle()
+            assertEquals(R.id.simple_request, host.navController.currentDestination?.id)
+        }
     }
 
     @Test fun backClosesAnOpenDrawerThenFallsThroughToNavigation() {

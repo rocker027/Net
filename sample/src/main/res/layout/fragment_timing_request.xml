@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -11,41 +10,43 @@
 
     </data>
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        tools:context=".ui.fragment.LimitedTimeFragment">
+        tools:context=".ui.fragment.TimingRequestFragment">
 
-        <TextView
-            android:id="@+id/tvContent"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="50dp"
-            android:text="@string/timer_waiting" />
+        <LinearLayout style="@style/NetPage">
 
-        <Button
-            android:id="@+id/btnRepeat"
-            click="@{v}"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/timer_limited" />
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/timing_description" />
 
-        <Button
-            android:id="@+id/infinityRepeat"
-            click="@{v}"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/timer_unlimited" />
+            <TextView
+                android:id="@+id/tvContent"
+                style="@style/NetOutput"
+                android:text="@string/timer_waiting"
+                android:accessibilityLiveRegion="none"
+                tools:text="12:36:18" />
 
-        <Button
-            android:id="@+id/btnCancel"
-            click="@{v}"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
-            android:text="@string/cancel_request" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRepeat"
+                style="@style/NetAction"
+                click="@{v}"
+                android:layout_marginTop="@dimen/section_gap"
+                android:text="@string/timer_limited" />
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/infinityRepeat"
+                style="@style/NetSecondary"
+                click="@{v}"
+                android:text="@string/timer_unlimited" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancel"
+                style="@style/NetSecondary"
+                click="@{v}"
+                android:enabled="false"
+                android:text="@string/cancel_request" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

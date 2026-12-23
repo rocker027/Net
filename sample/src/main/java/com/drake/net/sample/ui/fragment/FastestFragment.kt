@@ -7,13 +7,12 @@ import com.drake.net.sample.R
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.databinding.FragmentFastestBinding
 import com.drake.net.utils.fastest
-import com.drake.net.utils.scopeNetLife
 import kotlinx.coroutines.supervisorScope
 
 class FastestFragment : EngineFragment<FragmentFastestBinding>(R.layout.fragment_fastest) {
 
     override fun initView() {
-        scopeNetLife {
+        bindRequestExample(binding.tvFragment, binding.requestAgain) {
             // 候选失败不能取消其他请求，必须在 supervisorScope 内创建。
             supervisorScope {
                 /*
@@ -21,15 +20,15 @@ class FastestFragment : EngineFragment<FragmentFastestBinding>(R.layout.fragment
                 group 可以是任何值，避免与其他竞速共用。
                 */
 
+                val group = Any()
                 // 同时发起四个网络请求
-                val deferred2 = Get<String>(Api.TEXT) { setGroup("最快") }
-                val deferred3 = Post<String>("navi/json") { setGroup("最快") }
-                val deferred = Get<String>("api0") { setGroup("最快") } // 错误接口
-                val deferred1 = Get<String>("api1") { setGroup("最快") } // 错误接口
+                val deferred2 = Get<String>(Api.TEXT) { setGroup(group) }
+                val deferred3 = Post<String>(Api.DELAY) { setGroup(group) }
+                val deferred = Get<String>("/api0") { setGroup(group) } // 错误接口
+                val deferred1 = Get<String>("/api1") { setGroup(group) } // 错误接口
 
                 // 只返回最快的请求结果
-                binding.tvFragment.text =
-                    fastest(listOf(deferred, deferred1, deferred2, deferred3), "最快")
+                fastest(listOf(deferred, deferred1, deferred2, deferred3), group)
             }
         }
 

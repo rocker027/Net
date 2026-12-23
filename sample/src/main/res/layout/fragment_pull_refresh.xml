@@ -1,19 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <com.drake.brv.PageRefreshLayout
-        android:id="@+id/page"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:orientation="vertical"
         tools:context=".ui.fragment.PullRefreshFragment">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+        <TextView
+            style="@style/NetBody"
+            android:layout_marginStart="@dimen/page_gutter"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="@dimen/page_gutter"
+            android:text="@string/pull_guide" />
 
-    </com.drake.brv.PageRefreshLayout>
+        <com.drake.brv.PageRefreshLayout
+            android:id="@+id/page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="4"
+                tools:listitem="@layout/item_pull_list" />
+        </com.drake.brv.PageRefreshLayout>
+    </LinearLayout>
 </layout>

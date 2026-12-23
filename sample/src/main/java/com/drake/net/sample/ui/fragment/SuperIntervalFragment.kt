@@ -4,38 +4,63 @@ import com.drake.engine.base.EngineFragment
 import com.drake.net.sample.R
 import com.drake.net.sample.databinding.FragmentSuperIntervalBinding
 import com.drake.net.time.Interval
+import com.drake.net.time.IntervalStatus
 import java.util.concurrent.TimeUnit
-
 
 class SuperIntervalFragment :
     EngineFragment<FragmentSuperIntervalBinding>(R.layout.fragment_super_interval) {
 
-    private lateinit var interval: Interval // 轮询器
+    private lateinit var interval: Interval
 
     override fun initView() {
-        bindMenu(R.menu.menu_interval) { item ->
-            when (item.itemId) {
-                R.id.start -> interval.start()
-                R.id.pause -> interval.pause()
-                R.id.resume -> interval.resume()
-                R.id.reset -> interval.reset()
-                R.id.switch_interval -> interval.switch()
-                R.id.stop -> interval.stop()
-                R.id.cancel -> interval.cancel()
-                else -> return@bindMenu false
-            }
-            true
-        }
-        // 自定义计数器个数的轮询器, 当[start]]比[end]值大, 且end不等于-1时, 即为倒计时
         interval = Interval(0, 1, TimeUnit.SECONDS, 10).life(viewLifecycleOwner)
-        // interval = Interval(1, TimeUnit.SECONDS) // 每秒回调一次, 不会自动结束
         interval.subscribe {
             binding.tvFragment.text = it.toString()
         }.finish {
             binding.tvFragment.setText(R.string.timer_finished)
+            updateAction()
         }.start()
+
+        bindMenu(R.menu.menu_interval) { item -> control(item.itemId) }
+        binding.toggleTimer.setOnClickListener {
+            control(when (interval.state) {
+                IntervalStatus.STATE_ACTIVE -> R.id.pause
+                IntervalStatus.STATE_PAUSE -> R.id.resume
+                IntervalStatus.STATE_IDLE -> R.id.start
+            })
+        }
+        binding.resetTimer.setOnClickListener { control(R.id.reset) }
     }
 
-    override fun initData() {
+    private fun control(action: Int): Boolean {
+        when (action) {
+            R.id.start -> interval.start()
+            R.id.pause -> interval.pause()
+            R.id.resume -> interval.resume()
+            R.id.reset -> {
+                interval.reset()
+                binding.tvFragment.text = interval.count.toString()
+            }
+            R.id.switch_interval -> interval.switch()
+            R.id.stop -> interval.stop()
+            R.id.cancel -> {
+                interval.cancel()
+                binding.tvFragment.setText(R.string.timer_cancelled)
+            }
+            else -> return false
+        }
+        updateAction()
+        return true
     }
+
+    private fun updateAction() {
+        val label = when (interval.state) {
+            IntervalStatus.STATE_ACTIVE -> R.string.interval_pause
+            IntervalStatus.STATE_PAUSE -> R.string.interval_resume
+            IntervalStatus.STATE_IDLE -> R.string.interval_start
+        }
+        binding.toggleTimer.setText(label)
+    }
+
+    override fun initData() = Unit
 }

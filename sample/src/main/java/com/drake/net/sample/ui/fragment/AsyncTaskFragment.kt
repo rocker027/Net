@@ -3,13 +3,13 @@ package com.drake.net.sample.ui.fragment
 import com.drake.engine.base.EngineFragment
 import com.drake.net.sample.R
 import com.drake.net.sample.databinding.FragmentAsyncTaskBinding
-import com.drake.net.utils.scope
+import com.drake.net.utils.scopeLife
 import kotlinx.coroutines.*
 
 class AsyncTaskFragment : EngineFragment<FragmentAsyncTaskBinding>(R.layout.fragment_async_task) {
 
     override fun initView() {
-        scope {
+        scopeLife {
             binding.tvFragment.text = withContext(Dispatchers.IO) {
                 delay(2000)
                 "结果"

@@ -1,7 +1,5 @@
 package com.drake.net.sample.ui.fragment
 
-import com.drake.brv.utils.linear
-import com.drake.brv.utils.setup
 import com.drake.engine.base.EngineFragment
 import com.drake.net.Get
 import com.drake.net.sample.R
@@ -15,18 +13,17 @@ class PullRefreshFragment :
     EngineFragment<FragmentPullRefreshBinding>(R.layout.fragment_pull_refresh) {
 
     override fun initView() {
-        binding.rv.linear().setup {
-            addType<GameModel.Data>(R.layout.item_pull_list)
-        }
+        binding.rv.bindGameCards(R.layout.item_pull_list)
 
         binding.page.onRefresh {
             scope {
-                val response = Get<GameModel>(String.format(Api.GAME, index)).await()
+                val page = index
+                val response = Get<GameModel>(Api.GAME) { param("page", page) }.await()
                 addData(response.list) {
                     itemCount < response.total
                 }
             }
-        }.autoRefresh()
+        }.showLoading()
     }
 
     override fun initData() {

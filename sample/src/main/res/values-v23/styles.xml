@@ -1,0 +1,6 @@
+<resources>
+    <style name="AppTheme" parent="NetBaseTheme">
+        <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
+        <item name="android:statusBarColor">@color/surface</item>
+    </style>
+</resources>

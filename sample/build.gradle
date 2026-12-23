@@ -107,7 +107,6 @@ dependencies {
     implementation project(path: ":net")
     implementation libs.okhttp.client
     implementation libs.coroutines.core // 协程基础库
-    implementation "com.github.bumptech.glide:glide:4.16.0"
     implementation libs.coroutines.android
     implementation libs.brv // 提供自动分页/缺省页/自动下拉刷新功能
     debugImplementation "com.github.chuckerteam.chucker:library:3.5.2" // 通知栏监听网络日志
@@ -122,7 +121,6 @@ dependencies {
     implementation libs.fastjson // 使用 Android 版，避免引入伺服器端的服務宣告
 
     // ------------------------------其他库-------------------------------------
-    implementation 'com.github.liangjingkanji:StatusBar:2.0.2' // 透明状态栏
     debugImplementation 'com.github.liangjingkanji:debugkit:1.3.0' // 开发调试窗口工具
     implementation "com.github.liangjingkanji:Tooltip:1.2.2" // 吐司工具
     implementation 'com.github.liangjingkanji:Engine:0.0.74'

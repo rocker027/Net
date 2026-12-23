@@ -1,8 +1,6 @@
 package com.drake.net.sample.ui.fragment
 
-import com.drake.brv.utils.linear
 import com.drake.brv.utils.models
-import com.drake.brv.utils.setup
 import com.drake.engine.base.EngineFragment
 import com.drake.net.Get
 import com.drake.net.sample.R
@@ -16,15 +14,12 @@ class PushRefreshFragment :
     EngineFragment<FragmentPushRefreshBinding>(R.layout.fragment_push_refresh) {
 
     override fun initView() {
-        binding.rv.linear().setup {
-            addType<GameModel.Data>(R.layout.item_game)
-        }
+        binding.rv.bindGameCards(R.layout.item_game)
 
         binding.page.onRefresh {
             scope {
                 binding.rv.models = Get<GameModel>(Api.GAME).await().list
             }
-        // }.autoRefresh() // 首次下拉刷新
         }.showLoading() // 首次加载缺省页
     }
 

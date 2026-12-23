@@ -7,18 +7,31 @@ import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.view.Window
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.PopupMenu
+import android.widget.SeekBar
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
+import androidx.recyclerview.widget.RecyclerView
+import com.drake.brv.PageRefreshLayout
+import com.drake.brv.utils.models
 import com.drake.net.NetConfig
 import com.drake.net.okhttp.toNetOkhttp
 import com.drake.net.request.uploadListeners
 import com.drake.net.sample.R
+import com.drake.net.sample.base.initializeSampleViews
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.converter.SerializationConverter
+import com.drake.net.sample.mock.demoResponse
+import com.drake.net.sample.mock.isDemo
+import com.drake.net.sample.model.GameModel
+import com.drake.net.sample.modern.ModernDataBindingFragment
 import com.drake.net.sample.modern.ModernRequestFragment
+import com.drake.net.sample.modern.ModernViewBindingFragment
 import com.drake.net.sample.ui.fragment.converter.FastJsonConvertFragment
 import com.drake.net.sample.ui.fragment.converter.GsonConvertFragment
 import com.drake.net.sample.ui.fragment.converter.MoshiConvertFragment
@@ -40,10 +53,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -56,6 +72,7 @@ class SafeSampleFragmentTest {
     private val requests = LinkedBlockingQueue<Request>()
     @Volatile private var responseCode = 200
     @Volatile private var responseBody = "fixture"
+    @Volatile private var bodyFor: (Request) -> String = { responseBody }
     private val host = Robolectric.buildActivity(FragmentActivity::class.java)
     private val main = shadowOf(Looper.getMainLooper())
 
@@ -71,7 +88,7 @@ class SafeSampleFragmentTest {
                 val request = chain.request()
                 requests.add(request)
                 Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-                    .code(responseCode).message("fixture").body(responseBody.toResponseBody()).build()
+                    .code(responseCode).message("fixture").body(bodyFor(request).toResponseBody()).build()
             }.build()
         host.get().setTheme(R.style.AppTheme)
         host.setup()
@@ -121,6 +138,187 @@ class SafeSampleFragmentTest {
             assertTrue(requests.isEmpty())
         }
         assertFalse(host.get().onMenuItemSelected(Window.FEATURE_OPTIONS_PANEL, options.add("unknown")))
+    }
+
+    @Test fun homeCanSendRetryAndShowAnEmptyBodyWithoutOpeningTheMenu() {
+        val root = show(SimpleRequestFragment())
+        val picker = root.findViewById<Spinner>(R.id.methodPicker)
+        val action = root.findViewById<View>(R.id.send)
+        val status = root.findViewById<TextView>(R.id.responseStatus)
+        val details = root.findViewById<TextView>(R.id.tvFragment)
+        assertEquals(9, picker.count)
+        assertEquals("GET", picker.selectedItem)
+        assertTrue(requests.isEmpty())
+        responseCode = 503
+        assertTrue(action.performClick())
+        assertFalse(action.isEnabled)
+        assertFalse(picker.isEnabled)
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.requestProgress).visibility)
+        action.performClick()
+        awaitUi { action.isEnabled }
+        assertEquals("GET", requests.remove().method)
+        assertTrue(requests.isEmpty())
+        assertEquals(root.context.getString(R.string.request_retry), details.text.toString())
+        assertTrue(status.text.contains("GET"))
+        responseCode = 200
+        responseBody = ""
+        picker.setSelection((0 until picker.count).first { picker.getItemAtPosition(it) == "HEAD" })
+        main.idle()
+        action.performClick()
+        awaitUi { action.isEnabled }
+        assertEquals("HEAD", requests.remove().method)
+        assertTrue(requests.isEmpty())
+        assertEquals(root.context.getString(R.string.response_empty), details.text.toString())
+        assertTrue(picker.isEnabled)
+        assertTrue(status.text.contains("HEAD"))
+        assertEquals(View.GONE, root.findViewById<View>(R.id.requestProgress).visibility)
+    }
+
+    @Test fun returningToHomeKeepsTheLastCompletedResultWithoutSendingAgain() {
+        val screen = SimpleRequestFragment()
+        val root = show(screen)
+        root.findViewById<Spinner>(R.id.methodPicker).setSelection(1)
+        main.idle()
+        root.findViewById<View>(R.id.send).performClick()
+        awaitUi { root.findViewById<TextView>(R.id.tvFragment).text.toString() == "fixture" }
+        val previous = root.findViewById<TextView>(R.id.responseStatus).text.toString()
+        assertEquals("POST", requests.remove().method)
+        val manager = host.get().supportFragmentManager
+        manager.beginTransaction().detach(screen).commitNow()
+        manager.beginTransaction().attach(screen).commitNow()
+        main.idle()
+        val restored = screen.requireView()
+        assertEquals(previous, restored.findViewById<TextView>(R.id.responseStatus).text.toString())
+        assertEquals("fixture", restored.findViewById<TextView>(R.id.tvFragment).text.toString())
+        assertEquals("POST", restored.findViewById<Spinner>(R.id.methodPicker).selectedItem)
+        assertTrue(restored.findViewById<View>(R.id.send).isEnabled)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun retryingAnAutomaticExampleDoesNotRequireNavigatingAway() {
+        responseCode = 503
+        val root = show(ParallelNetworkFragment())
+        val again = root.findViewById<TextView>(R.id.requestAgain)
+        val output = root.findViewById<TextView>(R.id.tvFragment)
+        awaitUi { again.visibility == View.VISIBLE }
+        assertEquals(root.context.getString(R.string.try_again), again.text.toString())
+        assertTrue(output.text.contains("503"))
+        responseCode = 200
+        assertTrue(again.performClick())
+        assertEquals(View.GONE, again.visibility)
+        awaitUi { output.text.toString() == "fixture\n\nfixture\n\nfixture" }
+        assertEquals(root.context.getString(R.string.run_again), again.text.toString())
+        assertEquals(View.VISIBLE, again.visibility)
+    }
+
+    @Test fun racingRequestsCanFinishAndRestartAfterOtherCandidatesFail() {
+        val arrived = CountDownLatch(4)
+        bodyFor = {
+            arrived.countDown()
+            if (it.url.encodedPath != Api.TEXT) throw IOException("unavailable")
+            arrived.await(4, TimeUnit.SECONDS)
+            "winner"
+        }
+        val root = show(FastestFragment())
+        val text = root.findViewById<TextView>(R.id.tvFragment)
+        val again = root.findViewById<TextView>(R.id.requestAgain)
+        awaitUi { text.text == "winner" && again.visibility == View.VISIBLE }
+        assertEquals(setOf(Api.TEXT, Api.DELAY, "/api0", "/api1"), requests.map { it.url.encodedPath }.toSet())
+        assertTrue(requests.all { it.url.isDemo() })
+        assertTrue(again.performClick())
+        awaitUi { text.text == "winner" && again.visibility == View.VISIBLE }
+        assertEquals(2, requests.count { it.url.encodedPath == Api.TEXT })
+    }
+
+    @Test fun offlinePreviewsPreserveTheCacheAndRecoverOnRetry() {
+        bodyFor = { if (it.cacheControl.onlyIfCached) "cached" else throw IOException("offline") }
+        val root = show(PreviewCacheFragment())
+        val text = root.findViewById<TextView>(R.id.tvFragment)
+        val status = root.findViewById<TextView>(R.id.cacheStatus)
+        val again = root.findViewById<TextView>(R.id.requestAgain)
+        awaitUi { status.text == root.context.getString(R.string.preview_offline) }
+        assertEquals("cached", text.text.toString())
+        assertEquals(root.context.getString(R.string.try_again), again.text.toString())
+        bodyFor = { if (it.cacheControl.onlyIfCached) "cached" else "fresh" }
+        assertTrue(again.performClick())
+        awaitUi { status.text == root.context.getString(R.string.preview_refreshed) }
+        assertEquals("fresh", text.text.toString())
+        assertEquals(listOf(true, false, true, false), requests.map { it.cacheControl.onlyIfCached })
+    }
+
+    @Test fun fallbackPageDisplaysTheCachedValueOnlyAfterNetworkFailure() {
+        bodyFor = { if (it.cacheControl.onlyIfCached) "cached" else throw IOException("offline") }
+        val root = show(ReadCacheFragment())
+        awaitUi { root.findViewById<TextView>(R.id.tvFragment).text == "cached" }
+        assertEquals(listOf(false, true), requests.map { it.cacheControl.onlyIfCached })
+    }
+
+    @Test fun cancellingTheLoadingDialogAllowsAnImmediateRetry() {
+        val release = CountDownLatch(1)
+        bodyFor = {
+            release.await(5, TimeUnit.SECONDS)
+            "old"
+        }
+        try {
+            val root = show(AutoDialogFragment())
+            val output = root.findViewById<TextView>(R.id.tvFragment)
+            val again = root.findViewById<TextView>(R.id.requestAgain)
+            awaitUi { requests.isNotEmpty() }
+            ShadowDialog.getLatestDialog().cancel()
+            awaitUi { again.visibility == View.VISIBLE }
+            assertEquals(root.context.getString(R.string.cancelled), output.text.toString())
+            bodyFor = { "new" }
+            assertTrue(again.performClick())
+            awaitUi { output.text == "new" }
+            release.countDown()
+            awaitUi { NetConfig.okHttpClient.dispatcher.runningCallsCount() == 0 }
+            assertEquals("new", output.text.toString())
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test fun theDeadlineUnlocksTheButtonAndDoesNotPublishALateBody() {
+        val release = CountDownLatch(1)
+        bodyFor = {
+            release.await(5, TimeUnit.SECONDS)
+            "late"
+        }
+        try {
+            val root = show(LimitedTimeFragment())
+            val action = root.findViewById<View>(R.id.start)
+            val result = root.findViewById<TextView>(R.id.tvResult)
+            main.idleFor(Duration.ofMillis(50))
+            assertTrue(action.performClick())
+            awaitUi { requests.isNotEmpty() }
+            assertFalse(action.isEnabled)
+            main.idleFor(Duration.ofMillis(100))
+            release.countDown()
+            awaitUi { action.isEnabled && NetConfig.okHttpClient.dispatcher.runningCallsCount() == 0 }
+            assertEquals(root.context.getString(R.string.limit_elapsed), result.text.toString())
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test fun timerCanPauseResetResumeAndFinishFromThePage() {
+        val root = show(SuperIntervalFragment())
+        val toggle = root.findViewById<TextView>(R.id.toggleTimer)
+        val count = root.findViewById<TextView>(R.id.tvFragment)
+        main.idleFor(Duration.ofSeconds(2))
+        toggle.performClick()
+        assertEquals(root.context.getString(R.string.interval_resume), toggle.text.toString())
+        val paused = count.text
+        main.idleFor(Duration.ofSeconds(2))
+        assertEquals(paused, count.text)
+        root.findViewById<View>(R.id.resetTimer).performClick()
+        assertEquals("10", count.text)
+        toggle.performClick()
+        assertEquals(root.context.getString(R.string.interval_pause), toggle.text.toString())
+        main.idleFor(Duration.ofSeconds(12))
+        assertEquals(root.context.getString(R.string.timer_finished), count.text.toString())
+        assertEquals(root.context.getString(R.string.interval_start), toggle.text.toString())
+        assertTrue(requests.isEmpty())
     }
 
     @Test fun converterScreensReadTheSameGameAssetAndReleaseTheirMenus() {
@@ -271,7 +469,28 @@ class SafeSampleFragmentTest {
     @Test fun dispatcherExampleLeavesTheSourceHintVisible() {
         val root = show(SwitchDispatcherFragment())
         assertEquals("查看Demo源码", root.findViewById<TextView>(R.id.tvFragment).text)
+        val status = root.findViewById<TextView>(R.id.dispatchResult)
+        awaitUi { status.text == root.context.getString(R.string.dispatch_complete) }
         assertTrue(requests.isEmpty())
+    }
+
+    @Test fun asynchronousWorkShowsTheFinalValue() {
+        val result = show(AsyncTaskFragment()).findViewById<TextView>(R.id.tvFragment)
+        awaitUi { result.text == "结果" }
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun diagnosticPagesShowTheExpectedOutcome() {
+        val example = show(InterceptorFragment()).findViewById<TextView>(R.id.tvFragment)
+        awaitUi { example.text == "fixture" }
+        assertEquals(Api.TEXT, requests.remove().url.encodedPath)
+        responseCode = 404
+        val error = show(ErrorHandlerFragment()).findViewById<TextView>(R.id.tvFragment)
+        awaitUi { error.text.contains("404") }
+        assertEquals(Api.HOST + "/error", requests.remove().url.toString())
+        val trace = show(ExceptionTraceFragment()).findViewById<TextView>(R.id.tvFragment)
+        awaitUi { trace.text == trace.context.getString(R.string.trace_result) }
+        assertEquals(Api.HOST + "/trace-missing", requests.remove().url.toString())
     }
 
     @Test fun synchronousSampleDisplaysBothSuccessAndHttpErrorsOnTheMainThread() {
@@ -311,6 +530,31 @@ class SafeSampleFragmentTest {
         assertNull(request.header("token"))
     }
 
+    @Test fun largeCertificateResponseCanBeReadWithoutRepeatingTheRequest() {
+        val prefix = "a".repeat(2047)
+        responseBody = prefix + "🌏" + "b".repeat(12000)
+        val root = show(HttpsCertificateFragment())
+        val button = root.findViewById<View>(R.id.btn_trust_certificate)
+        val other = root.findViewById<View>(R.id.btn_import_certificate)
+        val text = root.findViewById<TextView>(R.id.tvResponse)
+        val toggle = root.findViewById<TextView>(R.id.toggleResponse)
+        button.performClick()
+        assertFalse(button.isEnabled || other.isEnabled)
+        button.performClick()
+        awaitUi { toggle.visibility == View.VISIBLE && button.isEnabled && other.isEnabled }
+        assertEquals(prefix + "…", text.text.toString())
+        toggle.performClick()
+        assertEquals(responseBody, text.text.toString())
+        toggle.performClick()
+        assertEquals(prefix + "…", text.text.toString())
+        assertEquals(1, requests.size)
+        responseBody = "short"
+        button.performClick()
+        awaitUi { button.isEnabled && text.text.toString() == "short" }
+        assertEquals(View.GONE, toggle.visibility)
+        assertEquals(2, requests.size)
+    }
+
     @Test fun missingPrivateCaDoesNotFallBackToAnUnverifiedRequest() {
         val root = show(HttpsCertificateFragment())
         val text = root.findViewById<TextView>(R.id.tvResponse)
@@ -323,6 +567,196 @@ class SafeSampleFragmentTest {
             Thread.sleep(10)
         }
         fail("Expected missing certificate guidance")
+    }
+
+    @Test fun exampleSearchDebouncesIgnoresDuplicatesAndClearsResults() {
+        initializeSampleViews()
+        NetConfig.converter = SerializationConverter()
+        bodyFor = { host.get().demoResponse(it.url, it.method).text }
+        val root = show(EditDebounceFragment())
+        val input = root.findViewById<EditText>(R.id.etInput)
+        val results = root.findViewById<RecyclerView>(R.id.rv)
+        val page = root.findViewById<View>(R.id.page)
+        val status = root.findViewById<TextView>(R.id.searchStatus)
+        assertEquals(View.GONE, page.visibility)
+        input.setText("Jett")
+        main.idleFor(Duration.ofMillis(130))
+        input.setText(" hAdEs ")
+        main.idleFor(Duration.ofMillis(250))
+        assertTrue(requests.isEmpty())
+        main.idleFor(Duration.ofMillis(100))
+        awaitUi { results.models?.size == 1 }
+        assertEquals("Hades", (results.models?.single() as GameModel.Data).name)
+        assertEquals(root.context.getString(R.string.search_count, 1), status.text)
+        val query = requests.remove().url
+        assertEquals("hAdEs", query.queryParameter("search"))
+        assertEquals("1", query.queryParameter("page"))
+        input.setText("hAdEs")
+        main.idleFor(Duration.ofSeconds(1))
+        assertTrue(requests.isEmpty())
+        input.setText(" ")
+        assertEquals(View.GONE, page.visibility)
+        assertTrue(results.models.isNullOrEmpty())
+        main.idleFor(Duration.ofSeconds(1))
+        assertTrue(requests.isEmpty())
+        input.setText("未收录")
+        input.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+        awaitUi { status.text == root.context.getString(R.string.search_count, 0) }
+        assertTrue(results.models.isNullOrEmpty())
+        assertEquals(View.VISIBLE, page.visibility)
+        assertNotNull(page.findViewById<View>(R.id.retry))
+        assertEquals("未收录", requests.remove().url.queryParameter("search"))
+        main.idleFor(Duration.ofSeconds(1))
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun changingSearchWhileLoadingCannotPublishThePreviousResponse() {
+        initializeSampleViews()
+        NetConfig.converter = SerializationConverter()
+        val release = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        bodyFor = {
+            if (it.url.queryParameter("search") == "Jett") {
+                try {
+                    release.await(5, TimeUnit.SECONDS)
+                } finally {
+                    finished.countDown()
+                }
+            }
+            host.get().demoResponse(it.url, it.method).text
+        }
+        val root = show(EditDebounceFragment())
+        val input = root.findViewById<EditText>(R.id.etInput)
+        val results = root.findViewById<RecyclerView>(R.id.rv)
+        try {
+            input.setText("Jett")
+            main.idleFor(Duration.ofMillis(350))
+            awaitUi { requests.size == 1 }
+            input.setText("双人")
+            input.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+            awaitUi { results.models?.size == 1 }
+            assertEquals(12, (results.models?.single() as GameModel.Data).id)
+        } finally {
+            release.countDown()
+        }
+        assertTrue(finished.await(5, TimeUnit.SECONDS))
+        awaitUi { NetConfig.okHttpClient.dispatcher.runningCallsCount() == 0 }
+        assertEquals(listOf("Jett", "双人"), requests.map { it.url.queryParameter("search") })
+        assertEquals(12, (results.models?.single() as GameModel.Data).id)
+    }
+
+    @Test fun pagingVisitsEachLocalRecordOnceAndRefreshResetsTheIndex() {
+        initializeSampleViews()
+        NetConfig.converter = SerializationConverter()
+        bodyFor = { host.get().demoResponse(it.url, it.method).text }
+        val root = show(PullRefreshFragment())
+        val page = root.findViewById<PageRefreshLayout>(R.id.page)
+        val results = root.findViewById<RecyclerView>(R.id.rv)
+        awaitUi { results.models?.size == 5 }
+        for (size in listOf(10, 12)) {
+            page.onLoadMore(page)
+            awaitUi { results.models?.size == size }
+        }
+        assertEquals((1..12).toList(), results.models?.map { (it as GameModel.Data).id })
+        page.onRefresh(page)
+        awaitUi { results.models?.size == 5 }
+        assertEquals(listOf("1", "2", "3", "1"), requests.map { it.url.queryParameter("page") })
+    }
+
+    @Test fun theRefreshOnlyExampleReplacesItsListInsteadOfAppending() {
+        initializeSampleViews()
+        NetConfig.converter = SerializationConverter()
+        bodyFor = { host.get().demoResponse(it.url, it.method).text }
+        val root = show(PushRefreshFragment())
+        val page = root.findViewById<PageRefreshLayout>(R.id.page)
+        val results = root.findViewById<RecyclerView>(R.id.rv)
+        awaitUi { results.models?.size == 12 }
+        val initial = results.models
+        page.onRefresh(page)
+        awaitUi { results.models !== initial && results.models?.size == 12 }
+        assertEquals((1..12).toList(), results.models?.map { (it as GameModel.Data).id })
+        assertEquals(listOf(Api.GAME, Api.GAME), requests.map { it.url.encodedPath })
+    }
+
+    @Test fun visibleRetryReplacesTheErrorPageWithTheResponse() {
+        initializeSampleViews()
+        responseCode = 503
+        val root = show(StateLayoutFragment())
+        awaitUi { root.findViewById<View>(R.id.retry) != null }
+        responseCode = 200
+        assertTrue(root.findViewById<View>(R.id.retry).performClick())
+        val result = root.findViewById<TextView>(R.id.tvFragment)
+        awaitUi { result.text == "fixture" }
+        assertEquals(listOf(Api.TEXT, Api.TEXT), requests.map { it.url.encodedPath })
+    }
+
+    @Test fun transferFailureUnlocksTheActionsAndASecondUploadCanSucceed() {
+        responseCode = 503
+        val root = show(UploadFileFragment())
+        val action = root.findViewById<View>(R.id.btnFile)
+        val gallery = root.findViewById<View>(R.id.btnUri)
+        val status = root.findViewById<TextView>(R.id.transferStatus)
+        assertTrue(action.performClick())
+        assertFalse(action.isEnabled)
+        assertFalse(gallery.isEnabled)
+        action.performClick()
+        awaitUi { status.text == root.context.getString(R.string.upload_failed) }
+        assertEquals(1, requests.size)
+        assertTrue(action.isEnabled && gallery.isEnabled)
+        responseCode = 200
+        action.performClick()
+        awaitUi { status.text == root.context.getString(R.string.transfer_upload_done) }
+        assertEquals(100, root.findViewById<SeekBar>(R.id.seek).progress)
+        assertEquals(2, requests.size)
+    }
+
+    @Test fun cancellingAndRestartingDownloadRejectsLateUpdates() {
+        val release = CountDownLatch(1)
+        bodyFor = {
+            if (requests.size == 1) release.await(5, TimeUnit.SECONDS)
+            "fixture"
+        }
+        val root = show(DownloadFileFragment())
+        val action = root.findViewById<TextView>(R.id.downloadAction)
+        val status = root.findViewById<TextView>(R.id.transferStatus)
+        try {
+            awaitUi { requests.size == 1 }
+            action.performClick()
+            assertEquals(root.context.getString(R.string.transfer_cancelled), status.text)
+            assertEquals(root.context.getString(R.string.download_again), action.text.toString())
+            action.performClick()
+            awaitUi { status.text == root.context.getString(R.string.transfer_download_done) }
+        } finally {
+            release.countDown()
+        }
+        awaitUi { NetConfig.okHttpClient.dispatcher.runningCallsCount() == 0 }
+        assertEquals(root.context.getString(R.string.transfer_download_done), status.text)
+        assertEquals(2, requests.size)
+    }
+
+    @Test fun parallelAndCallbackExamplesActuallyShowTheResponse() {
+        bodyFor = { it.method }
+        val parallel = show(ParallelNetworkFragment()).findViewById<TextView>(R.id.tvFragment)
+        awaitUi { parallel.text.toString() == "GET\n\nPOST\n\nTRACE" }
+        val result = show(CallbackRequestFragment()).findViewById<TextView>(R.id.tvFragment)
+        awaitUi { result.text.toString() == "POST" }
+        assertEquals(4, requests.size)
+    }
+
+    @Test fun bothViewBindingStylesKeepTheActionsAndResultConnected() {
+        for (fragment in listOf(ModernDataBindingFragment(), ModernViewBindingFragment())) {
+            val root = show(fragment)
+            main.idleFor(Duration.ofMillis(50))
+            assertTrue(root.findViewById<View>(R.id.btnSuccess).performClick())
+            val status = root.findViewById<TextView>(R.id.tvState)
+            awaitUi {
+                main.idleFor(Duration.ofMillis(17))
+                status.text.toString() == "成功：fixture"
+            }
+            assertEquals("SUCCESS", requests.remove().url.queryParameter("scenario"))
+            assertEquals(View.GONE, root.findViewById<View>(R.id.progress).visibility)
+            host.get().supportFragmentManager.beginTransaction().remove(fragment).commitNow()
+        }
     }
 
     @Test fun modernDemoDisposesCompositionWithTheView() {

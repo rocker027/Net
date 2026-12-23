@@ -2,36 +2,40 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
         tools:context=".ui.fragment.HttpsCertificateFragment">
 
-        <Button
-            android:id="@+id/btn_trust_certificate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/system_certificate" />
+        <LinearLayout style="@style/NetPage">
 
-        <Button
-            android:id="@+id/btn_import_certificate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/import_certificate" />
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/https_description" />
 
-        <TextView
-            android:id="@+id/tvResponse"
-            android:scrollbars="vertical"
-            android:layout_width="match_parent"
-            android:layout_height="400dp"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="20dp"
-            android:maxLines="300"
-            android:background="@color/divider"
-            android:padding="8dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_trust_certificate"
+                style="@style/NetAction"
+                android:text="@string/system_certificate" />
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_import_certificate"
+                style="@style/NetSecondary"
+                android:text="@string/import_certificate" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/toggleResponse"
+                style="@style/NetSecondary"
+                android:text="@string/show_full_response"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvResponse"
+                style="@style/NetOutput"
+                android:saveEnabled="false"
+                android:textIsSelectable="true"
+                android:text="@string/waiting_request"
+                tools:text="@string/certificate_hint" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

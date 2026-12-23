@@ -1,16 +1,121 @@
 <resources>
+    <style name="AppTheme" parent="NetBaseTheme" />
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <!-- Customize your theme here. -->
+    <style name="NetBaseTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorPrimaryVariant">@color/colorPrimary</item>
+        <item name="colorOnPrimary">@color/onPrimary</item>
+        <item name="colorSecondary">@color/colorPrimary</item>
+        <item name="colorOnSecondary">@color/onPrimary</item>
+        <item name="colorAccent">@color/colorPrimary</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/onSurface</item>
+        <item name="colorError">@color/errorText</item>
+        <item name="colorOnBackground">@color/onSurface</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/consoleSurface</item>
+        <item name="android:textColorPrimary">@color/onSurface</item>
+        <item name="android:textColorSecondary">@color/textSecond</item>
+        <item name="android:textColorLink">@color/colorPrimary</item>
+        <item name="android:textColorHint">@color/textSecond</item>
+        <item name="materialButtonStyle">@style/NetAction</item>
     </style>
 
-    <style name="ToolbarSubtitle" parent="AppTheme">
-        <item name="android:textSize">10sp</item>
+    <style name="ToolbarTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/onSurface</item>
+    </style>
+
+    <style name="ToolbarSubtitle" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">monospace</item>
         <item name="android:textColor">@color/textSecond</item>
     </style>
 
+    <style name="NetPage">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">@dimen/page_gutter</item>
+        <item name="android:paddingEnd">@dimen/page_gutter</item>
+        <item name="android:paddingTop">@dimen/section_gap</item>
+        <item name="android:paddingBottom">32dp</item>
+    </style>
+
+    <style name="NetBody" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/textSecond</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <style name="NetHeading" parent="NetBody">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/onSurface</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="NetOutput" parent="NetBody">
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:textColor">@color/onSurface</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
+
+    <style name="NetSearchField" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="android:textColorHint">@color/textSecond</item>
+        <item name="hintTextColor">@color/colorPrimary</item>
+        <item name="boxStrokeColor">@color/input_stroke</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="endIconMode">clear_text</item>
+        <item name="startIconDrawable">@drawable/ic_search</item>
+    </style>
+
+    <style name="NetAction" parent="Widget.MaterialComponents.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:layout_marginTop">@dimen/action_gap</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="NetSecondary" parent="NetAction">
+        <item name="backgroundTint">@color/surface</item>
+        <item name="android:textColor">@color/action_text</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/stroke</item>
+        <item name="rippleColor">?attr/colorControlHighlight</item>
+    </style>
+
+    <style name="NetExampleLink" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/onSurface</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:drawableEnd">@drawable/ic_forward</item>
+        <item name="android:drawablePadding">14dp</item>
+        <item name="drawableTint">@color/colorPrimary</item>
+    </style>
 </resources>

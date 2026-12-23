@@ -1,31 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <FrameLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:context=".ui.fragment.converter.GsonConvertFragment">
 
-        <TextView
-            android:id="@+id/tvConvertTip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="50dp"
-            android:paddingHorizontal="20dp"
-            android:textSize="12sp"
-            tools:text="推荐, kotlinx.serialization支持任何泛型, 可直接返回Map/List/Pair..." />
+        <LinearLayout style="@style/NetPage">
 
-        <TextView
-            android:id="@+id/tvFragment"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="@string/waiting_result"
-            android:textStyle="bold" />
+            <TextView
+                style="@style/NetHeading"
+                android:text="@string/converted_game" />
 
-    </FrameLayout>
+            <TextView
+                android:id="@+id/tvFragment"
+                style="@style/NetOutput"
+                android:text="@string/waiting_result"
+                android:layout_marginTop="0dp"
+                tools:text="Jett: The Far Shore" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/requestAgain"
+                style="@style/NetSecondary"
+                android:text="@string/run_again"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <TextView
+                style="@style/NetHeading"
+                android:text="@string/convert_guide"
+                android:layout_marginTop="@dimen/section_gap" />
+
+            <TextView
+                android:id="@+id/tvConvertTip"
+                style="@style/NetBody"
+                tools:text="@string/tip_serialization" />
+
+            <TextView
+                style="@style/NetBody"
+                android:layout_marginTop="16dp"
+                android:text="@string/convert_hint" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

@@ -1,46 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <androidx.drawerlayout.widget.DrawerLayout
         android:id="@+id/drawer"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        tools:context=".ui.activity.MainActivity">
 
-
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_height="match_parent">
 
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
-                android:background="@color/background"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/surface"
+                android:minHeight="68dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                app:layout_constraintTop_toTopOf="parent"
+                app:navigationContentDescription="@string/open_examples"
                 app:navigationIcon="@drawable/ic_menu"
                 app:subtitleTextAppearance="@style/ToolbarSubtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                app:titleTextAppearance="@style/ToolbarTitle"
+                tools:subtitle="SimpleRequestFragment"
+                tools:title="@string/menu_simple_request" />
 
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/nav"
                 android:name="androidx.navigation.fragment.NavHostFragment"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                app:defaultNavHost="false"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                app:defaultNavHost="true"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/toolbar"
+                app:layout_constraintWidth_max="@dimen/page_max_width"
                 app:navGraph="@navigation/nav_main" />
 
-        </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <com.google.android.material.navigation.NavigationView
             android:id="@+id/drawerNav"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_gravity="start"
+            android:background="@color/surface"
+            android:maxWidth="360dp"
             app:headerLayout="@layout/layout_drawer_nav_header"
+            app:itemIconPadding="16dp"
+            app:itemIconTint="@color/navigation_item"
+            app:itemMaxLines="3"
+            app:itemTextAppearance="@style/TextAppearance.MaterialComponents.Body1"
+            app:itemTextColor="@color/navigation_item"
             app:menu="@menu/menu_main" />
 
     </androidx.drawerlayout.widget.DrawerLayout>
 </layout>
-

@@ -13,48 +13,52 @@
 
     </data>
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="16dp"
         tools:context=".modern.ModernDataBindingFragment">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:text="@string/modern_data_binding_hint" />
+        <LinearLayout style="@style/NetPage">
 
-        <Button
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:onClick="@{() -> vm.load(DemoScenario.SUCCESS)}"
-            android:text="@string/request_success" />
+            <TextView
+                style="@style/NetBody"
+                android:text="@string/modern_data_binding_hint" />
 
-        <Button
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:onClick="@{() -> vm.load(DemoScenario.HTTP_ERROR)}"
-            android:text="@string/request_error" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSuccess"
+                style="@style/NetAction"
+                android:onClick="@{() -> vm.load(DemoScenario.SUCCESS)}"
+                android:text="@string/request_success" />
 
-        <Button
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:onClick="@{() -> vm.load(DemoScenario.SLOW)}"
-            android:text="@string/request_slow" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHttpError"
+                style="@style/NetSecondary"
+                android:onClick="@{() -> vm.load(DemoScenario.HTTP_ERROR)}"
+                android:text="@string/request_error" />
 
-        <ProgressBar
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:netLoading="@{vm.state}" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSlow"
+                style="@style/NetSecondary"
+                android:onClick="@{() -> vm.load(DemoScenario.SLOW)}"
+                android:text="@string/request_slow" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:netStateText="@{vm.state}" />
+            <ProgressBar
+                android:id="@+id/progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:importantForAccessibility="no"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:netLoading="@{vm.state}"
+                tools:visibility="visible" />
 
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tvState"
+                style="@style/NetOutput"
+                app:netStateText="@{vm.state}"
+                tools:text="@string/waiting_request" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

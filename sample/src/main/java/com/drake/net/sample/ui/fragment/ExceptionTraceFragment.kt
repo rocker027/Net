@@ -12,9 +12,11 @@ class ExceptionTraceFragment :
 
     override fun initView() {
         scopeNetLife {
-            // 这是一个错误的地址, 请查看LogCat的错误信息, 在[initNet]函数中的[onError]回调中你也可以进行自定义错误信息打印
-            binding.tvFragment.text =
-                Get<String>("https://githuberror.com/liangjingkanji/Net/").await()
+            // 本机示例服务返回 404，可在 Logcat 查看全局错误处理器记录的调用位置。
+            binding.tvFragment.text = Get<String>("/trace-missing").await()
+        }.catch {
+            binding.tvFragment.setText(R.string.trace_result)
+            handleError(it)
         }
     }
 

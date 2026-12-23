@@ -1,20 +1,30 @@
 package com.drake.net.sample.ui.activity
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
+import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.core.view.GravityCompat
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.fragment.FragmentNavigator
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupWithNavController
-import com.bumptech.glide.Glide
 import com.drake.engine.base.EngineActivity
 import com.drake.net.sample.R
 import com.drake.net.sample.databinding.ActivityMainBinding
-import com.drake.statusbar.immersive
+import com.drake.net.sample.databinding.LayoutDrawerNavHeaderBinding
+import com.drake.net.utils.TipUtils
+import com.google.android.material.navigation.NavigationView
 
 /**
  * 以下代码设置导航, 和框架本身无关无需关心, 请查看[com.drake.net.sample.ui.fragment]内的Fragment
@@ -22,15 +32,14 @@ import com.drake.statusbar.immersive
 class MainActivity : EngineActivity<ActivityMainBinding>(R.layout.activity_main) {
 
     override fun initView() {
-        immersive(binding.toolbar, true)
         setSupportActionBar(binding.toolbar)
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        // initView 早于 NavHostFragment.onCreate。等系统设置完窗口标题后再绑定导航。
         val navController = (supportFragmentManager.findFragmentById(R.id.nav) as NavHostFragment).navController
         bindDrawerBackPress(binding.drawer)
-
-        Glide.with(this)
-            .load("https://avatars.githubusercontent.com/u/21078112?v=4")
-            .circleCrop()
-            .into(binding.drawerNav.getHeaderView(0).findViewById(R.id.iv))
 
         binding.toolbar.setupWithNavController(
             navController,
@@ -41,10 +50,42 @@ class MainActivity : EngineActivity<ActivityMainBinding>(R.layout.activity_main)
                 (destination as FragmentNavigator.Destination).className.substringAfterLast('.')
         }
         binding.drawerNav.setupWithNavController(navController)
+        binding.drawerNav.bindExampleFilter(binding.drawer)
     }
 
     override fun initData() {
     }
+}
+
+internal fun NavigationView.bindExampleFilter(drawer: DrawerLayout) {
+    val header = LayoutDrawerNavHeaderBinding.bind(getHeaderView(0))
+    header.documentation.setOnClickListener {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, "https://liangjingkanji.github.io/Net/".toUri()))
+        } catch (_: ActivityNotFoundException) {
+            TipUtils.toast(context.getString(R.string.docs_unavailable))
+        }
+    }
+    val entries = menu.children.toList()
+    fun filterExamples() {
+        val query = header.findExample.text.toString().trim()
+        entries.forEach { item ->
+            val matches = item.title?.toString().orEmpty().contains(query, ignoreCase = true)
+            if (item.isVisible != matches) item.isVisible = matches
+        }
+        header.noExample.isVisible = entries.none { it.isVisible }
+    }
+    // 系统可能已在 onPostCreate 前恢复搜索词。
+    filterExamples()
+    header.findExample.doAfterTextChanged { filterExamples() }
+    drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+        override fun onDrawerClosed(drawerView: View) {
+            if (header.findExample.hasFocus()) {
+                header.findExample.clearFocus()
+                context.getSystemService<InputMethodManager>()?.hideSoftInputFromWindow(windowToken, 0)
+            }
+        }
+    })
 }
 
 internal fun ComponentActivity.bindDrawerBackPress(drawer: DrawerLayout) {

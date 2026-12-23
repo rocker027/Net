@@ -35,6 +35,7 @@ import okio.Timeout
 import okio.buffer
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.regex.Pattern
 
 fun RequestBody.toNetRequestBody(listeners: ConcurrentLinkedQueue<ProgressListener>? = null) = NetRequestBody(this, listeners)
 
@@ -100,26 +101,27 @@ fun ResponseBody.peekBytes(byteCount: Long = 1024 * 1024): ByteString {
     }
 }
 
+private object MultipartFields {
+    val fileName: Pattern = Pattern.compile(";\\sfilename=\"(.+?)\"")
+    val name: Pattern = Pattern.compile(";\\sname=\"(.+?)\"")
+}
+
+private fun MultipartBody.Part.field(pattern: Pattern): String? {
+    val header = headers?.get("Content-Disposition") ?: return null
+    val matcher = pattern.matcher(header)
+    return if (matcher.find()) matcher.group(1) else null
+}
+
 /**
  * 获取Content-Disposition里面的filename属性值
  * 可以此来判断是否为文件类型
  */
-fun MultipartBody.Part.fileName(): String? {
-    val contentDisposition = headers?.get("Content-Disposition") ?: return null
-    val regex = ";\\s${"filename"}=\"(.+?)\"".toRegex()
-    val matchResult = regex.find(contentDisposition)
-    return matchResult?.groupValues?.getOrNull(1)
-}
+fun MultipartBody.Part.fileName(): String? = field(MultipartFields.fileName)
 
 /**
  * 获取Content-Disposition里面的字段名称
  */
-fun MultipartBody.Part.name(): String? {
-    val contentDisposition = headers?.get("Content-Disposition") ?: return null
-    val regex = ";\\s${"name"}=\"(.+?)\"".toRegex()
-    val matchResult = regex.find(contentDisposition)
-    return matchResult?.groupValues?.getOrNull(1)
-}
+fun MultipartBody.Part.name(): String? = field(MultipartFields.name)
 
 /**
  * 将[MultipartBody.Part.body]作为字符串返回

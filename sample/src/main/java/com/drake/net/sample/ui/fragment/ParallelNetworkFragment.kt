@@ -7,14 +7,12 @@ import com.drake.net.Trace
 import com.drake.net.sample.R
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.databinding.FragmentParallelNetworkBinding
-import com.drake.net.utils.scopeNetLife
-
 
 class ParallelNetworkFragment :
     EngineFragment<FragmentParallelNetworkBinding>(R.layout.fragment_parallel_network) {
 
     override fun initView() {
-        scopeNetLife {
+        bindRequestExample(binding.tvFragment, binding.requestAgain) {
 
             // 同时发起三个请求
             val deferred = Get<String>(Api.TEXT)
@@ -22,9 +20,8 @@ class ParallelNetworkFragment :
             val deferred2 = Trace<String>(Api.TEXT)
 
             // 同时接收三个请求数据
-            deferred.await()
-            deferred1.await()
-            deferred2.await()
+            val replies = listOf(deferred.await(), deferred1.await(), deferred2.await())
+            replies.joinToString("\n\n")
         }
     }
 

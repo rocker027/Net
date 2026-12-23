@@ -1,58 +1,84 @@
 package com.drake.net.sample.ui.fragment
 
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import androidx.core.content.getSystemService
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import com.drake.brv.utils.models
-import com.drake.brv.utils.setup
 import com.drake.engine.base.EngineFragment
 import com.drake.net.Get
 import com.drake.net.sample.R
 import com.drake.net.sample.constants.Api
 import com.drake.net.sample.databinding.FragmentEditDebounceBinding
 import com.drake.net.sample.model.GameModel
+import com.drake.net.scope.AndroidScope
 import com.drake.net.utils.debounce
 import com.drake.net.utils.launchIn
-import com.drake.net.utils.scope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
+import com.drake.net.utils.scopeNetLife
+import kotlinx.coroutines.flow.onStart
 
 class EditDebounceFragment :
     EngineFragment<FragmentEditDebounceBinding>(R.layout.fragment_edit_debounce) {
 
-    override fun initData() {
-    }
-
+    override fun initData() = Unit
 
     override fun initView() {
         var searchText = ""
-        var scope: CoroutineScope? = null
-
-        // 配置列表
-        binding.rv.setup {
-            addType<GameModel.Data>(R.layout.item_game)
-        }
-
-        // 监听分页
+        var request: AndroidScope? = null
+        binding.rv.bindGameCards(R.layout.item_game)
         binding.page.onRefresh {
-            scope = scope {
+            val query = searchText
+            if (query.isEmpty()) return@onRefresh
+            val page = index
+            request?.cancel()
+            request = viewLifecycleOwner.scopeNetLife {
                 val data = Get<GameModel>(Api.GAME) {
-                    param("search", searchText)
-                    param("page", index)
+                    param("search", query)
+                    param("page", page)
                 }.await()
-                addData(data.list) {
-                    itemCount < data.total
+                binding.searchStatus.text = getString(R.string.search_count, data.total)
+                addData(data.list) { itemCount < data.total }
+            }.catch {
+                if (request === this) {
+                    binding.searchStatus.setText(R.string.retry_later)
+                    binding.page.showError(it, true)
                 }
             }
         }
 
-        // distinctUntilChanged 表示过滤掉重复结果；收集会访问 binding，跟随 view 生命周期
-        binding.etInput.debounce().distinctUntilChanged().launchIn(viewLifecycleOwner) {
-            scope?.cancel() // 发起新的请求前取消旧的请求, 避免旧数据覆盖新数据
-            searchText = it
-            if (it.isBlank()) {
+        fun search(input: String) {
+            val query = input.trim()
+            if (query.isEmpty() || query == searchText) return
+            searchText = query
+            binding.searchStatus.setText(R.string.request_in_progress)
+            binding.page.isVisible = true
+            // 已经处于加载状态时，showLoading 不会再次触发刷新。
+            binding.page.showLoading(null, false)
+            binding.page.onRefresh(binding.page)
+        }
+
+        // 立即取消旧请求，只有发送新请求需要等输入停顿。
+        binding.etInput.doAfterTextChanged {
+            val query = it.toString().trim()
+            if (query == searchText && query.isNotEmpty()) return@doAfterTextChanged
+            if (searchText.isNotEmpty()) {
+                request?.cancel()
+                request = null
+                searchText = ""
                 binding.rv.models = null
-            } else {
-                binding.page.showLoading()
+                binding.page.isVisible = false
             }
+            binding.searchStatus.setText(if (query.isEmpty()) R.string.search_guide else R.string.search_pending)
+        }
+        binding.etInput.debounce(300)
+            .onStart { emit(binding.etInput.text.toString()) }
+            .launchIn(viewLifecycleOwner) { search(it) }
+        binding.etInput.setOnEditorActionListener { view, action, _ ->
+            if (action != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
+            search(view.text.toString())
+            view.context.getSystemService<InputMethodManager>()?.hideSoftInputFromWindow(view.windowToken, 0)
+            true
         }
     }
 }

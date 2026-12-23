@@ -1,49 +1,65 @@
 <resources>
     <string name="app_name">Net</string>
+    <string name="open_examples">打开示例菜单</string>
+    <string name="examples_title">Net 示例</string>
+    <string name="find_example">搜索示例</string>
+    <string name="no_example">没有匹配的示例，请换个关键词。</string>
     <string name="waiting_two_seconds">等待2秒</string>
     <string name="waiting_data">等待数据中</string>
     <string name="waiting_result">等待请求完成</string>
-    <string name="waiting_download">等待下载完成</string>
+    <string name="waiting_download">正在连接下载服务</string>
     <string name="search_hint">输入内容自动搜索</string>
 
-    <string name="request_error_hint">LogCat查看请求返回的错误信息</string>
-    <string name="console_hint">查看控制台</string>
-    <string name="result_hint">请求结果显示</string>
+    <string name="request_error_hint">等待错误响应…</string>
+    <string name="console_hint">等待请求结果…</string>
+    <string name="result_hint">正在等待第一个成功响应…</string>
     <string name="system_certificate">使用系统信任证书</string>
     <string name="import_certificate">导入证书</string>
-    <string name="interceptor_hint">拦截器仅支持全局</string>
+    <string name="interceptor_hint">全局拦截器会处理此请求。下方显示服务返回的内容。</string>
     <string name="start_request">开始请求</string>
-    <string name="modern_data_binding_hint">DataBinding + StateFlow：布局直接绑定 vm.state，需设置 lifecycleOwner。</string>
+    <string name="modern_data_binding_hint">布局直接绑定 ViewModel 的 StateFlow，页面可见时自动更新。</string>
 
     <string name="request_success">请求成功</string>
     <string name="request_error">HTTP 503（全域错误提示）</string>
     <string name="request_slow">慢请求（2 秒）</string>
-    <string name="modern_view_binding_hint">ViewBinding + StateFlow：所有 API 由本机 MockWebServer 回应。先点慢请求再点成功，可验证旧请求取消。</string>
+    <string name="modern_view_binding_hint">先发送慢请求，再选择成功请求，观察 ViewBinding 如何显示最新状态。</string>
     <string name="waiting_request">等待请求</string>
     <string name="source_hint">查看Demo源码</string>
     <string name="reading_cache">读取 HTTP 缓存或请求本机示范服务中…</string>
 
-    <string name="request_menu_hint">点击右上角菜单开始请求</string>
+    <string name="request_menu_hint">请求由本机示例服务处理，无需联网。</string>
+    <string name="request_method">请求方法</string>
+    <string name="response_header">响应内容</string>
+    <string name="response_placeholder">发送请求后，响应会显示在这里。</string>
+    <string name="response_empty">请求已完成，没有响应正文。</string>
+    <string name="show_full_response">展开完整响应</string>
+    <string name="show_preview">收起为预览</string>
+    <string name="response_success">%1$s · 成功 · %2$d ms</string>
+    <string name="response_failed">%1$s · 请求失败</string>
+    <string name="request_retry">未收到预期响应，请重试。</string>
+    <string name="related_examples">更多示例</string>
+    <string name="explore_scenarios">重试与超时 · Compose</string>
     <string name="state_content">内容</string>
-    <string name="timer_waiting">Waiting…</string>
-    <string name="timer_limited">请求指定次数</string>
-    <string name="timer_unlimited">无限循环请求</string>
+    <string name="timer_waiting">等待开始</string>
+    <string name="timer_limited">请求 10 次</string>
+    <string name="timer_unlimited">持续请求</string>
     <string name="cancel_request">取消请求</string>
-    <string name="unique_request_hint">重复发起相同网络请求时, 取消上次未完成请求</string>
+    <string name="unique_request_hint">再次发起请求会取消上一次未完成的请求，只显示最新结果。</string>
     <string name="send_request">发起请求</string>
-    <string name="upload_uri">上传 Uri 文件</string>
-    <string name="upload_file">上传 File 文件</string>
-    <string name="waiting_upload">等待上传完成</string>
+    <string name="upload_uri">从相册选择图片</string>
+    <string name="upload_file">上传 30 MiB 示例文件</string>
+    <string name="waiting_upload">等待选择文件</string>
     <string name="fetch_user">拉取用户信息</string>
     <string name="drawer_author">刘强东</string>
-    <string name="drawer_link">liangjingkanji.github.io/Net/</string>
+    <string name="drawer_link">使用文档 ↗</string>
+    <string name="docs_unavailable">未找到可打开文档的浏览器。</string>
     <string name="empty_message">暂无数据</string>
     <string name="error_message">网络异常</string>
 
-    <string name="converter_serialization">SerializationConverter(★★★★★)</string>
-    <string name="converter_gson">GsonConverter(★★★)</string>
-    <string name="converter_fast_json">FastJsonConverter(★★★)</string>
-    <string name="converter_moshi">MoshiConverter(★★)</string>
+    <string name="converter_serialization">SerializationConverter</string>
+    <string name="converter_gson">GsonConverter</string>
+    <string name="converter_fast_json">FastJsonConverter</string>
+    <string name="converter_moshi">MoshiConverter</string>
     <string name="download_cancel">取消下载</string>
 
     <string name="interval_start">开始</string>
@@ -54,9 +70,9 @@
     <string name="interval_stop">结束</string>
     <string name="interval_cancel">取消</string>
 
-    <string name="menu_modern_compose">MVVM / MVI Compose</string>
-    <string name="menu_modern_view_binding">MVVM ViewBinding</string>
-    <string name="menu_modern_data_binding">MVVM DataBinding</string>
+    <string name="menu_modern_compose">Compose · MVVM / MVI</string>
+    <string name="menu_modern_view_binding">ViewBinding · MVVM</string>
+    <string name="menu_modern_data_binding">DataBinding · MVVM</string>
     <string name="menu_simple_request">简单请求</string>
     <string name="menu_request_sync">同步请求</string>
     <string name="menu_view_model">ViewModel</string>
@@ -67,7 +83,7 @@
     <string name="menu_error_handler">错误处理</string>
     <string name="menu_exception_trace">异常追踪</string>
     <string name="menu_interceptor">拦截器</string>
-    <string name="menu_https">Https证书</string>
+    <string name="menu_https">HTTPS 证书</string>
     <string name="menu_parallel_network">并发网络</string>
     <string name="menu_push_refresh">自动下拉刷新</string>
     <string name="menu_pull_refresh">自动分页加载</string>
@@ -76,12 +92,12 @@
     <string name="menu_preview_cache_fragment">预读缓存</string>
     <string name="menu_fastest">最快选择</string>
     <string name="menu_unique">重复请求</string>
-    <string name="menu_edit_debounce">节流阀</string>
+    <string name="menu_edit_debounce">搜索防抖</string>
     <string name="menu_switch_dispatcher">切换调度器</string>
     <string name="menu_download_file">下载文件</string>
     <string name="menu_upload_file">上传文件</string>
     <string name="menu_super_interval">轮询器/计时器</string>
-    <string name="menu_request_callback">Callback</string>
+    <string name="menu_request_callback">回调请求 Callback</string>
     <string name="menu_limited_time_fragment">限时请求</string>
     <string name="menu_timing_request_fragment">定时请求</string>
 
@@ -103,7 +119,7 @@
     <string name="nav_super_interval">超级轮询器</string>
     <string name="nav_fastest">最快请求</string>
     <string name="nav_request_callback">Callback请求</string>
-    <string name="nav_preview_cache_fragment">PreviewCacheFragment</string>
+    <string name="nav_preview_cache_fragment">预读缓存</string>
 
     <string name="tip_fast_json">"1. 阿里巴巴出品的Json解析库\n2. 引入kotlin-reflect库可以支持kotlin默认值"</string>
     <string name="tip_gson">"1. Google官方出品\n2. Json解析库Java上的老牌解析库\n3. 不支持Kotlin构造参数默认值\n4. 支持动态解析"</string>
@@ -119,4 +135,71 @@
 
     <string name="progress_upload">"上传进度: %1$d%% 上传速度: %2$s     \n\n文件大小: %3$s  已上传: %4$s  剩余大小: %5$s\n\n已使用时间: %6$s  剩余时间: %7$s"</string>
     <string name="progress_download">"下载进度: %1$d%% 下载速度: %2$s     \n\n文件大小: %3$s  已下载: %4$s  剩余大小: %5$s\n\n已使用时间: %6$s  剩余时间: %7$s"</string>
+
+    <string name="async_description">后台任务会在 2 秒后返回结果。离开此页会取消任务。</string>
+    <string name="dialog_description">请求期间会显示加载框。关闭加载框可以取消请求。</string>
+    <string name="callback_description">使用 OkHttp 回调发起 POST 请求，收到响应后在主线程更新内容。</string>
+    <string name="scope_description">任务与当前页面绑定，离开页面会自动取消。</string>
+    <string name="error_description">此示例故意请求不存在的路径，在页面内处理错误。</string>
+    <string name="trace_description">本机示例服务会返回 404。调试时可在 Logcat 中查看异常来源。</string>
+    <string name="fastest_description">同时发送 4 个请求，只显示最先成功的结果。</string>
+    <string name="parallel_description">同时发送 GET、POST 和 TRACE，请求全部完成后按发送顺序显示。</string>
+    <string name="cache_description">优先请求本机服务，连接失败时尝试读取 HTTP 缓存。</string>
+    <string name="cache_preview_description">先显示可用的 HTTP 缓存，再请求本机服务刷新结果。</string>
+    <string name="dispatcher_description">在主线程和 IO 线程之间切换，计算完成后回到主线程。</string>
+    <string name="dispatch_complete">已完成两次调度切换</string>
+    <string name="sync_description">在 IO 线程同步执行 POST 请求，完成后回到主线程显示结果。</string>
+    <string name="interval_description">从 10 开始倒计时，每秒更新一次。右上角菜单还有结束和取消等操作。</string>
+    <string name="converted_game">解析到的第一个游戏</string>
+    <string name="convert_guide">转换器说明</string>
+    <string name="https_description">此示例会连接 GitHub。使用私有证书时，请先将 https.certificate 放入 assets。</string>
+    <string name="view_model_description">从 ViewModel 读取数据，下方显示本机服务返回的原始内容。</string>
+    <string name="timing_description">每次收到响应后等待 1 秒，再请求本机时间。选择另一种模式会重新开始。</string>
+    <string name="poll_count">第 %1$d 次 · %2$s</string>
+    <string name="poll_done">已完成 %1$d 次请求\n%2$s</string>
+    <string name="poll_cancelled">已停止定时请求</string>
+    <string name="limit_description">本次请求最多等待 100 毫秒，超时后自动取消。</string>
+    <string name="limit_elapsed">已超时，请求已取消。可重新发起请求。</string>
+    <string name="cancelled">请求已取消</string>
+    <string name="try_again">重试</string>
+    <string name="retry_later">请检查连接后重试。</string>
+    <string name="failure_detail">请求未完成（%1$s）</string>
+    <string name="trace_result">请求失败，异常已交给全局错误处理器。</string>
+
+    <string name="upload_description">文件只发往本机示例服务。可以使用自动生成的文件，或选择一张图片测试 Uri 上传。</string>
+    <string name="download_description">从外部站点下载 net.apk 到应用专属目录，可能会使用移动数据。下载后不会自动安装。</string>
+    <string name="transfer_active">正在传输</string>
+    <string name="transfer_unknown_size">已传输 %1$s · %2$s/s\n文件大小未知</string>
+    <string name="transfer_start">正在准备文件…</string>
+    <string name="transfer_cancelled">已取消下载</string>
+    <string name="transfer_upload_done">上传完成</string>
+    <string name="transfer_download_done">下载完成</string>
+    <string name="download_failed">下载失败，请检查网络或下载地址。</string>
+    <string name="upload_failed">上传失败，请检查文件后重试。</string>
+    <string name="picker_unavailable">无法打开相册，请使用示例文件。</string>
+    <string name="download_again">重新下载</string>
+    <string name="state_loading">正在加载…</string>
+    <string name="state_refresh">重新加载</string>
+    <string name="state_description">加载期间显示进度，失败后可以重试。请求成功后在这里显示内容。</string>
+
+    <string name="search_guide">按游戏名称搜索，例如 Hades 或 双人。</string>
+    <string name="search_pending">停止输入 0.3 秒后搜索</string>
+    <string name="search_count">找到 %1$d 个游戏</string>
+    <string name="pull_guide">上滑加载更多，下拉刷新。每页最多 5 个游戏。</string>
+    <string name="push_guide">下拉刷新游戏列表。</string>
+
+    <string name="scenario_guide">选择一种本机请求情境。先试慢请求，随即点请求成功，可以看到旧请求被取消。</string>
+    <string name="scenario_retry">前两次 503，第三次成功</string>
+    <string name="scenario_retry_after">503 要求稍后再试，停止重试</string>
+    <string name="scenario_timeout">慢速 503，整笔请求限时 650 毫秒</string>
+    <string name="scenario_too_large">读取 5 字节，单次上限 4 字节</string>
+    <string name="scenario_shared_get">合并 10 个同时读取的 GET</string>
+    <string name="global_error">全域错误：%1$s</string>
+
+    <string name="timer_cancelled">计时已取消</string>
+    <string name="run_again">再次请求</string>
+    <string name="convert_hint">在右上角菜单切换转换器，对比同一份 JSON 的解析结果。</string>
+    <string name="preview_cached">已显示缓存，正在刷新…</string>
+    <string name="preview_offline">刷新失败，保留上次缓存。</string>
+    <string name="preview_refreshed">已用本机服务的响应更新内容。</string>
 </resources>

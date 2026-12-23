@@ -1,22 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-
-    <FrameLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:context=".ui.fragment.ReadCacheFragment">
 
-        <TextView
-            android:id="@+id/tvFragment"
-            android:layout_width="match_parent"
-            android:padding="16dp"
-            android:layout_height="match_parent"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:text="@string/reading_cache" />
+        <LinearLayout style="@style/NetPage">
 
-    </FrameLayout>
+            <TextView
+                android:id="@+id/description"
+                style="@style/NetBody"
+                android:text="@string/cache_description" />
+
+            <TextView
+                android:id="@+id/tvFragment"
+                style="@style/NetOutput"
+                android:text="@string/reading_cache"
+                tools:text="Request Success : GET" />
+
+            <TextView
+                android:id="@+id/cacheStatus"
+                style="@style/NetBody"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone"
+                tools:text="@string/preview_refreshed"
+                tools:visibility="visible" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/requestAgain"
+                style="@style/NetSecondary"
+                android:text="@string/run_again"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+    </ScrollView>
 </layout>

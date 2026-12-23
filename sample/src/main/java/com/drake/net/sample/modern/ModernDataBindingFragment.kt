@@ -9,6 +9,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.drake.net.sample.R
 import com.drake.net.sample.databinding.FragmentModernDataBindingBinding
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.flow.collect
@@ -37,7 +38,7 @@ class ModernDataBindingFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.errors.events.collect { failure ->
-                    Snackbar.make(view, "全域错误：${failure.displayReason()}", Snackbar.LENGTH_SHORT).show()
+                    Snackbar.make(view, getString(R.string.global_error, failure.displayReason()), Snackbar.LENGTH_SHORT).show()
                 }
             }
         }
