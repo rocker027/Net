@@ -200,3 +200,15 @@ sample 新增 ViewBinding 與 DataBinding 畫面，與 Compose 共用 `DemoMvvmV
 - `NetErrorKind` 錯誤分類；`SilentNetErrorHandler`；修正 `NetUnknownHostException` Toast 漏網
 - `NetTag.RequestContext`＋`setRequestContext`；`docs/INTEGRATION.md`
 - `:net:testDebugUnitTest`；`.github/workflows/ci.yml`；`docs/RELEASE.md`
+
+## 結果運算子、進度 lambda 與來源標頭（2026-12-29；`AISDLC-2026-1229-net-ergonomic-helpers`；目前原始碼）
+
+只新增 API，沒有修改既有公開簽章。
+
+- `NetState`／`NetResult` 運算子、`NetFailure` 讀取器、`emitNet`，見 [state-api](docs/state-api.md)。
+- `onDownloadProgress`／`onUploadProgress`，見 [progress](docs/progress.md)。
+- `HttpUrl.isTrustedOrigin` 與 `OkHttpClient.Builder.addOriginHeader`，限制見 [interceptor](docs/interceptor.md)。
+
+`isRetryable` 與 `RetryInterceptor` 共用同一組狀態碼，`RetryInterceptor` 的行為沒有改變。`netResult` 的失敗分類抽成與 `toNetResult` 共用的內部函式，行為沒有改變。
+
+原始碼層面的注意事項：子類別或使用端若已有同名成員／擴充（例如 `onUploadProgress`），呼叫解析可能改變。新 API 需重新建置接入。未更新版本號，也未執行發布。執行 `assembleRelease` 會覆寫本機 `dist/aar` 內同版本號的 AAR；先前建置的 `3.7.0-compat.2` 不含這些 API。

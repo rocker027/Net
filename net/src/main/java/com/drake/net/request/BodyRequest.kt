@@ -27,6 +27,7 @@
 package com.drake.net.request
 
 import android.net.Uri
+import com.drake.net.component.Progress
 import com.drake.net.interfaces.ProgressListener
 import com.drake.net.utils.fileName
 import com.drake.net.utils.toRequestBody
@@ -179,6 +180,14 @@ open class BodyRequest : BaseRequest() {
      */
     fun addUploadListener(progressListener: ProgressListener) {
         okHttpRequest.uploadListeners().add(progressListener)
+    }
+
+    fun onUploadProgress(intervalMillis: Long = 500, block: (Progress) -> Unit): ProgressListener {
+        val listener = object : ProgressListener(intervalMillis) {
+            override fun onProgress(p: Progress) = block(p)
+        }
+        addUploadListener(listener)
+        return listener
     }
 
     override fun buildRequest(): Request {

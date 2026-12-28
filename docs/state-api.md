@@ -21,6 +21,7 @@ flowchart LR
 | 已建立的 request | `request.await<T>()` 或 `await<T>(type)` | 執行及轉換在 IO；先前建構 request 的工作仍在原執行緒 |
 | 明確成功／失敗 | `netResult { ... }` | 回傳 `NetResult`；預設不分發、不 Toast、不切執行緒 |
 | 觀察單次請求狀態 | `netFlow { ... }` | 冷 Flow；每次收集為 Loading → Success／Failure |
+| 把一次請求寫進自己的 StateFlow | `state.emitNet { ... }` | 寫入 Loading → Success／Failure，回傳 `NetResult`；不分發 |
 | 顯式錯誤處理 | `result.dispatchError(...)` | 局部 → 全域 → 即時廣播，回傳原結果 |
 | 已有舊 Scope | `Get<T>().await()`／`scopeNetLife` | 保留既有契約；舊 Scope 使用 `NetConfig.errorHandler` |
 
@@ -62,6 +63,79 @@ when (result) {
 `NetFailure` 保留 `cause`、`kind`、`httpCode`。`httpCode` 是 HTTP 狀態碼；業務碼仍由應用 converter 的 `ResponseException.tag` 表達。請將 kind／業務碼轉成 UI 文案，不直接顯示原始例外訊息。
 
 `NetState` 包含 `Idle`、`Loading`、`Success(value)`、`Failure(error)`。`Idle` 供初始狀態使用，`netFlow` 不額外發出 Idle。它代表單次請求，可被 App 自己的 `UiState` 包含，不取代分頁、保留舊資料重新整理等完整畫面狀態。
+
+## 運算子與失敗讀取
+
+以下函式是擴充，需要 import（`com.drake.net.result.*`）。`emitNet` 在 `com.drake.net`。
+
+| 型別 | 函式 | 說明 |
+| --- | --- | --- |
+| `NetState` | `isLoading`、`getOrNull`、`map`、`fold`、`onSuccess`、`onFailure` | `fold` 需提供 Idle、Loading、Success、Failure 四個分支 |
+| `NetResult` | `getOrElse`、`recover`、`flatMap` | lambda 的例外直接向外傳播 |
+| `NetResult`／`kotlin.Result` | `toKotlinResult`、`toNetResult` | `toNetResult` 遇到取消（含被包裝的）與 `Error` 會外拋 |
+| `NetFailure` | `findCause<E>()`、`businessTag` | 沿 cause 鏈尋找，不只看最外層 |
+| `NetFailure` | `isRetryable`、`retryAfterMillis` | 見下方說明 |
+
+```kotlin
+val name = netResult { repository.profile() }
+    .flatMap { id -> netResult { repository.displayName(id) } }
+    .recover { "訪客" }
+    .getOrElse { "" }
+```
+
+### isRetryable 與 retryAfterMillis
+
+`isRetryable` 只表示失敗看起來是暫時的。它不看請求的方法與內容，**不代表重送是安全的**。POST 等寫入需服務端提供冪等保證，讀取回應內容時逾時代表服務端很可能已經處理過請求。
+
+| 失敗 | `isRetryable` |
+| --- | --- |
+| 逾時（含讀取回應內容、下載途中逾時，例外見下方限制） | `true` |
+| HTTP 408、502、503、504 | `true` |
+| 連線失敗、DNS 失敗、其他傳輸層 I/O 失敗（例外見下方限制） | `true` |
+| 憑證驗證失敗、主機名稱不符、協定錯誤、上傳來源檔不存在 | `false` |
+| 其他 HTTP 狀態、業務錯誤、解析錯誤、自訂 `NetException`、攔截器裡的程式錯誤 | `false` |
+
+`retryAfterMillis` 解析回應的 `Retry-After`（秒數或 HTTP 日期）。沒有標頭或無法解析時為 `null`。它和 `isRetryable` 各自獨立，例如 HTTP 429 要自行判斷 `httpCode`。
+
+已知限制：
+
+- 同步的 `execute()`／`toResult()` 被 `Net.cancelId` 等取消時，拋出的不是取消例外。`toNetResult` 會得到 `Failure`，`isRetryable` 可能為 `true`。需要取消語意時改用 `netResult` 搭配 `await`。
+- 讀取回應內容途中斷線時為 `false`。
+- 同步的 `execute()`／`toResult()` 在讀取回應內容或下載途中遇到 `callTimeout` 時為 `false`。需要一致結果時改用 `await`。
+- 使用 `FORCE_CACHE` 但沒有快取時，OkHttp 回 504，`isRetryable` 為 `true`，重送仍只讀快取。
+- `addOriginHeader` 的 lambda 失敗時為 `false`，即使原因是逾時、連線失敗或 DNS 失敗。見[攔截器](interceptor.md)。
+
+## emitNet
+
+```kotlin
+private val mutableState = MutableStateFlow<NetState<String>>(NetState.Idle)
+val state = mutableState.asStateFlow()
+private var request: Job? = null
+
+fun load() {
+    request?.cancel()
+    request = viewModelScope.launch {
+        mutableState.emitNet { repository.profile() }
+    }
+}
+```
+
+- 取消時不寫終態，狀態停在 Loading。這讓被取消的舊請求不會蓋掉新請求的狀態。
+- 「只保留最新」靠呼叫端取消舊 Job，並在單一執行緒的 dispatcher（例如 `viewModelScope` 的 Main）呼叫。多執行緒並行寫同一個 StateFlow 不保證順序。
+- 需要分發錯誤時接 `dispatchError`，`emitNet` 本身不分發。
+
+協程本身沒有被取消、只有請求被取消時，狀態同樣停在 Loading。常見來源是 `Net.cancelId`／`cancelGroup`／`cancelAll`，以及區塊內的 `withTimeout`。需要回到 Idle 時自行處理：
+
+```kotlin
+try {
+    mutableState.emitNet { repository.profile() }
+} catch (cancelled: CancellationException) {
+    if (currentCoroutineContext().isActive) mutableState.value = NetState.Idle
+    throw cancelled
+}
+```
+
+`isActive` 為 `false` 代表這個協程本身已取消，可能有更新的請求接手，此時不要寫入。限制單一請求的時間建議用 [`callTimeout`](config.md)，逾時會成為 `Failure` 而不是取消。
 
 ## MVVM 與 MVI
 

@@ -32,6 +32,7 @@ import com.drake.net.convert.WholeBodyLimit
 import com.drake.net.exception.URLParseException
 import com.drake.net.diagnostics.NetEventListener
 import com.drake.net.internal.NetCall
+import com.drake.net.component.Progress
 import com.drake.net.interfaces.ProgressListener
 import com.drake.net.okhttp.toNetOkhttp
 import com.drake.net.okhttp.NetRequestBuilder
@@ -535,6 +536,14 @@ abstract class BaseRequest {
      */
     fun addDownloadListener(progressListener: ProgressListener) {
         okHttpRequest.downloadListeners().add(progressListener)
+    }
+
+    fun onDownloadProgress(intervalMillis: Long = 500, block: (Progress) -> Unit): ProgressListener {
+        val listener = object : ProgressListener(intervalMillis) {
+            override fun onProgress(p: Progress) = block(p)
+        }
+        addDownloadListener(listener)
+        return listener
     }
 
     //</editor-fold>

@@ -31,6 +31,8 @@ import com.drake.net.okhttp.closeQuietly
 import okhttp3.Interceptor
 import okhttp3.Response
 
+internal val TRANSIENT_HTTP_CODES = setOf(408, 502, 503, 504)
+
 /**
  * 仅对可重放的幂等请求和暂时性错误进行有限重试。收到 Retry-After 时交给调用方处理。
  * OkHttp自带重试请求规则, 本拦截器并不推荐使用
@@ -48,10 +50,7 @@ class RetryInterceptor(@IntRange(from = 1) var retryCount: Int = 3) : Intercepto
         }
         var response = chain.proceed(request)
         while (canRetry && retryCount < this.retryCount && response.header("Retry-After") == null) {
-            when (response.code) {
-                408, 502, 503, 504 -> Unit
-                else -> break
-            }
+            if (response.code !in TRANSIENT_HTTP_CODES) break
             retryCount++
             response.closeQuietly()
             request.tag(NetTrace::class.java)?.attempt(response.code)

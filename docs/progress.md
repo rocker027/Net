@@ -59,6 +59,20 @@ scopeNetLife {
     `Net.addXXListener()`可以根据`Id`任意位置监听请求
 
 
+## Lambda 寫法
+
+`onDownloadProgress` 與 `onUploadProgress` 不需要自己寫匿名類別。兩者每次呼叫都建立一個新的監聽器並回傳。請求有設定 `Id` 時，可在進行中用 `Net.removeDownloadListener`／`Net.removeUploadListener` 移除。上傳版本只在帶請求內容的請求（POST、PUT、PATCH、DELETE）提供。
+
+```kotlin
+netPost<String>(Api.UPLOAD) {
+    param("file", assetsFile())
+    onUploadProgress { progress -> mutableProgress.value = progress }
+    onDownloadProgress(intervalMillis = 200) { progress -> log(progress.progress()) }
+}
+```
+
+回呼執行緒與下方說明相同。
+
 ## 寫入 StateFlow 或 Compose
 
 每次回呼收到的 `Progress` 都是獨立快照，之後的進度更新不會改動已交出的實例。可以直接寫入 `MutableStateFlow`，由 Compose、ViewBinding 或 DataBinding 收集。
@@ -76,12 +90,8 @@ class DownloadViewModel : ViewModel() {
         mutableResult.value = netResult {
             netGet<File>("https://example.com/app.apk") {
                 setDownloadDir(dir)
-                addDownloadListener(object : ProgressListener() {
-                    // 回呼在 OkHttp 的 IO 執行緒；MutableStateFlow 可跨執行緒寫入
-                    override fun onProgress(p: Progress) {
-                        mutableProgress.value = p
-                    }
-                })
+                // 回呼在 OkHttp 的 IO 執行緒；MutableStateFlow 可跨執行緒寫入
+                onDownloadProgress { mutableProgress.value = it }
             }
         }.toState()
     }

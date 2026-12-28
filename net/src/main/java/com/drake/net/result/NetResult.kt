@@ -6,6 +6,7 @@ package com.drake.net.result
 
 import com.drake.net.NetConfig
 import com.drake.net.error.NetErrorDispatcher
+import com.drake.net.exception.causes
 import com.drake.net.exception.rethrowCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -64,4 +65,37 @@ suspend fun <T> NetResult<T>.dispatchError(
         }
     }
     return this
+}
+
+inline fun <T> NetResult<T>.getOrElse(onFailure: (NetFailure) -> T): T = when (this) {
+    is NetResult.Success -> value
+    is NetResult.Failure -> onFailure(error)
+}
+
+inline fun <T> NetResult<T>.recover(transform: (NetFailure) -> T): NetResult<T> = when (this) {
+    is NetResult.Success -> this
+    is NetResult.Failure -> NetResult.Success(transform(error))
+}
+
+inline fun <T, R> NetResult<T>.flatMap(transform: (T) -> NetResult<R>): NetResult<R> = when (this) {
+    is NetResult.Success -> transform(value)
+    is NetResult.Failure -> this
+}
+
+fun <T> NetResult<T>.toKotlinResult(): Result<T> = when (this) {
+    is NetResult.Success -> Result.success(value)
+    is NetResult.Failure -> Result.failure(error.cause)
+}
+
+fun <T> Result<T>.toNetResult(): NetResult<T> = fold(
+    onSuccess = { NetResult.Success(it) },
+    onFailure = { it.toFailureOrThrow() }
+)
+
+internal fun Throwable.toFailureOrThrow(): NetResult.Failure {
+    if (this !is Exception) throw this
+    rethrowCancellation()
+    // 舊 converter／interceptor 可能先把 Error 包成 NetException，仍須保留致命錯誤語義。
+    causes().filterIsInstance<Error>().firstOrNull()?.let { throw it }
+    return NetResult.Failure(NetFailure(this))
 }

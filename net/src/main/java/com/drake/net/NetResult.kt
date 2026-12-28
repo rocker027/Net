@@ -5,17 +5,17 @@
 package com.drake.net
 
 import com.drake.net.error.NetErrorDispatcher
-import com.drake.net.exception.causes
-import com.drake.net.exception.rethrowCancellation
 import com.drake.net.result.NetFailure
 import com.drake.net.result.NetResult
 import com.drake.net.result.NetState
 import com.drake.net.result.dispatchError
+import com.drake.net.result.toFailureOrThrow
 import com.drake.net.result.toState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -32,10 +32,7 @@ suspend fun <T> netResult(block: suspend () -> T): NetResult<T> {
         throw cancelled
     } catch (error: Exception) {
         currentCoroutineContext().ensureActive()
-        error.rethrowCancellation()
-        // 舊 converter／interceptor 可能先把 Error 包成 NetException，仍須保留致命錯誤語義。
-        error.causes().filterIsInstance<Error>().firstOrNull()?.let { throw it }
-        NetResult.Failure(NetFailure(error))
+        error.toFailureOrThrow()
     }
 }
 
@@ -54,4 +51,12 @@ fun <T> netFlow(
     val result = netResult(block)
     result.dispatchError(errorDispatcher, onError)
     emit(result.toState())
+}
+
+suspend fun <T> MutableStateFlow<NetState<T>>.emitNet(block: suspend () -> T): NetResult<T> {
+    currentCoroutineContext().ensureActive()
+    value = NetState.Loading
+    val outcome = netResult(block)
+    value = outcome.toState()
+    return outcome
 }
