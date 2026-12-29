@@ -51,8 +51,8 @@ NetConfig.initialize("https://api.example.com", this) {
 - lambda 回傳 `null`、空字串，或只含空格與 tab 時不附帶。
 - 值含可見 ASCII、空格、tab 以外的字元（含只有換行）時拋 `ProtocolException`，請求不送出，訊息不含該值。
 - lambda 拋出任何例外都包成 `ProtocolException`，原例外放在 `cause`，只有 `Error` 原樣外拋。包含 `IOException` 與 `CancellationException`：原樣外拋時，OkHttp 可能無限重試，或讓直接 `enqueue` 的呼叫端當掉。
-- lambda 拋 `CancellationException` 時，結果依入口而不同。`netResult`、`netFlow`、`emitNet` 與 `toNetResult` 仍判為取消。直接呼叫 `netGet`、`await`、`execute` 時，外層不是取消例外，取消在 cause 鏈內。預設的 `NetErrorHandler` 不會略過它，例如 `scopeNetLife` 會走到提示請求失敗的分支。
-- lambda 的其他例外（含它自己連網逾時、DNS 失敗）經 Net 後，`kind` 是 `NETWORK` 而不是 `TIMEOUT`，`isRetryable` 是 `false`，預設提示是 `request_failure`。需要原因時用 `findCause<SocketTimeoutException>()` 等讀取。
+- lambda 拋 `CancellationException` 時，結果依入口而不同。`netResult`、`netFlow`、`emitNet` 與 `toNetResult` 仍判為取消。直接呼叫 `netGet`、`await`、`execute` 時，外層不是取消例外，取消在 cause 鏈內。預設的 `NetErrorHandler` 不會略過它，例如 `scopeNetLife` 會當成請求失敗來提示。
+- lambda 的其他例外（含它自己連網逾時、DNS 失敗）經 Net 後，`kind` 是 `NETWORK` 而不是 `TIMEOUT`，`isRetryable` 是 `false`，預設提示是 `request_failure`。需要原因時用 `findCause<SocketTimeoutException>()` 等讀取。`callTimeout` 在 lambda 執行中就到期時例外：`netGet`、`await` 等協程入口依逾時處理，`kind` 是 `TIMEOUT`，`isRetryable` 是 `true`。
 - 不接受明文來源、空清單、不合法的標頭名稱，以及 `Host`、`Content-Length`、`Transfer-Encoding`、`Connection`。
 - 只想做比對時使用 `HttpUrl.isTrustedOrigin(origin)`。
 
@@ -60,9 +60,9 @@ NetConfig.initialize("https://api.example.com", this) {
 
 清單內來源的那一跳，佔位值放在 `response.networkResponse?.request`（轉址時還有 `priorResponse?.networkResponse?.request`）。`response.request` 看不到佔位值，不要用它判斷有沒有送出。`redacted` 表示有送出，`not-sent` 表示沒有送出。
 
-由有註冊的 client 寫入的快取，回應帶 `Vary: <名稱>` 時不會被重用，登入前後、不同帳號不會拿到彼此的內容。
+由註冊了該名稱、且清單含該來源的 client 寫入的快取，回應帶 `Vary: <名稱>` 時不會被重用，登入前後、不同帳號不會拿到彼此的內容。
 
-- 上述保證不涵蓋沒註冊的 client 寫入的快取。它不放佔位值，寫入的匿名回應之後可能被有註冊的 client 直接取用。不要讓兩者共用同一個 `Cache`（`setClient` 與 `newBuilder()` 衍生的 client 會共用）。首次導入時清一次快取。
+- 上述保證不涵蓋其他 client 寫入的快取，包含沒註冊的，以及清單不含該來源的。它們不放佔位值，寫入的匿名回應之後可能被直接取用。不要讓它們和上述 client 共用同一個 `Cache`（`setClient` 與 `newBuilder()` 衍生的 client 會共用）。首次導入時清一次快取。
 - 伺服器沒有送 `Vary` 時，快取只以網址區分。切換帳號時由 App 清快取。
 - 不要把回應物件裡的佔位值原樣帶到下一個請求，快取會視為相符。
 
