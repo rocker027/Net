@@ -50,7 +50,7 @@ android {
     }
 
     lint {
-        // 版本建議仍保留在報告。CI 只接受已核對的相依版本，其餘診斷一律失敗。
+        // 版本建議仍保留在報告。tools/check_warnings.py 只接受已核對的相依版本，其餘診斷一律失敗。
         informational += ["AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable"]
     }
 

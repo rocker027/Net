@@ -172,7 +172,7 @@ def check_compiler_warning_rejection(root, gradle, env):
 
 
 def check_debug_dependency_rejection(root, gradle, env):
-    # 僅在暫存專案中加入測試用的間接相依，使用與 CI 相同的正式檢查。
+    # 僅在暫存專案中加入測試用的間接相依，使用與正式建置相同的檢查。
     carrier = root / "carrier"
     carrier.mkdir()
     (carrier / "build.gradle").write_text("""apply plugin: 'java-library'

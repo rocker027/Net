@@ -126,7 +126,7 @@ OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR �
 3. Kotlin 和 Java 編譯器均將警告視為錯誤。接入測試會在暫存專案中注入兩種語言的警告，驗證兩個模組都會拒絕編譯。`tools/check_warnings.py` 另檢查編譯與縮減輸出，清除舊報告並要求四份有效的 Lint XML。即使工具以成功狀態結束，Kotlin metadata 錯誤、Kapt 警告、R8 缺失類別或 Gradle 棄用訊息仍會讓驗收失敗。
 4. 執行隔離的權杖刷新、接入和簽署回歸。指令見下方「sample 的簽署與發行檢查」。
 5. 文件工作使用 Python 3.12 與 `requirements-docs.txt`。入口先確認目前安裝的 MkDocs 是鎖定的 1.x 版本，才略過 Material 對 2.0 的移轉公告。實際建置仍使用 `mkdocs build --strict --clean`，文件警告會使流程失敗。
-6. 正式原始碼不得使用 OkHttp 內部 API。下列指令沒有任何輸出才算通過：`git grep -nE 'import okhttp3\.internal|class OkHttpUtils|getTags\$okhttp|getHeaders\$okhttp|getCache\$okhttp|addLenient\$okhttp' -- ':(glob)net/src/main/**/*.kt' ':(glob)net/src/main/**/*.java'`
+6. 正式原始碼不得使用 OkHttp 內部 API。下列指令沒有任何輸出才算通過：`git grep -nE 'import okhttp3\.internal|class OkHttpUtils|getTags\$okhttp|getHeaders\$okhttp|getCache\$okhttp|addLenient\$okhttp' -- ':(top,glob)net/src/main/**/*.kt' ':(top,glob)net/src/main/**/*.java'`
 
 ### 套件升版提示與縮減規則
 
@@ -168,6 +168,7 @@ python3 tools/check_warnings.py
 python3 sample/regression/refresh-token/run.py
 python3 tools/check_security.py --artifacts
 python3 tools/check_integration.py
+git grep -nE 'import okhttp3\.internal|class OkHttpUtils|getTags\$okhttp|getHeaders\$okhttp|getCache\$okhttp|addLenient\$okhttp' -- ':(top,glob)net/src/main/**/*.kt' ':(top,glob)net/src/main/**/*.java'
 ```
 
 最後一項檢查會把本次建置的 AAR 和 POM 放入暫存 Maven 倉庫，以 SDK 33 檢查傳遞相依並編譯 Kotlin 與 Java 使用端。另一個 SDK 36 專案直接載入 AAR。檢查也涵蓋直接與間接引入偵錯套件的拒絕行為，以及未簽署、部分設定與合成測試簽章。請先完成前述建置，準備離線依賴。流程不會安裝或啟動 App。

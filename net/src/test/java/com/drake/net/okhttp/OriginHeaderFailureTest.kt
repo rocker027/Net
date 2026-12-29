@@ -39,6 +39,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -123,7 +124,9 @@ class OriginHeaderFailureTest {
         assertNoCancellation(failure.cause)
         val timedOut = requireNotNull(failure.findCause<ProtocolException>()?.cause)
         assertEquals("origin header 'token' provider timed out", timedOut.message)
+        assertTrue(timedOut is IOException)
         assertTrue(timedOut.suppressed.single() is TimeoutCancellationException)
+        assertNull(failure.findCause<TimeoutCancellationException>())
         assertEquals(0, trusted.requestCount)
     }
 
@@ -147,16 +150,24 @@ class OriginHeaderFailureTest {
 
     @Test
     fun aTimeoutTheProviderWrappedIsStillAProviderFailure() {
-        val wrappers = listOf<(Throwable) -> Exception>({ IOException("refresh", it) }, { IllegalStateException(it) })
+        val wrappers = listOf<(Throwable) -> Exception>(
+            { IOException("refresh", it) },
+            { IllegalStateException(it) },
+            { IOException(IllegalStateException(it)) }
+        )
         for (wrap in wrappers) {
+            var thrown: Exception? = null
             val shared = client {
                 try {
                     expired()
                 } catch (e: TimeoutCancellationException) {
-                    throw wrap(e)
+                    throw wrap(e).also { thrown = it }
                 }
             }
-            assertNoCancellation(failureThroughNet(shared).cause)
+            val failure = failureThroughNet(shared)
+            assertNoCancellation(failure.cause)
+            val replaced = requireNotNull(failure.findCause<ProtocolException>()?.cause)
+            assertSame(thrown, replaced.suppressed.single())
         }
     }
 
