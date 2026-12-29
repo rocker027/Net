@@ -116,19 +116,20 @@ OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR �
 1. App 改回上游 `com.github.liangjingkanji:Net:3.7.0`，或
 2. 改用本 fork 前一個 Tag／AAR。
 
-## CI
+## 建置與驗證
 
-`.github/workflows/ci.yml` 在推送至 `master`、`fix/**`、Pull Request 及手動執行時觸發。Android 建置使用 Ubuntu 24.04、JDK 17、Android SDK 36、Build Tools 35.0.0、Gradle 8.13 和 Android Gradle Plugin 8.13.1。接入檢查另需安裝 Android SDK 33。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`。
+本 fork 沒有設定 CI，下列檢查都在本機執行。Android 建置使用 JDK 17、Android SDK 36、Build Tools 35.0.0、Gradle 8.13 和 Android Gradle Plugin 8.13.1。接入檢查另需安裝 Android SDK 33。請先設定 `JAVA_HOME` 和 `ANDROID_HOME`。
 
 1. 執行 `tools/check_security.py` 核對 [Gradle Wrapper 和發行檔的官方雜湊](https://gradle.org/release-checksums/)與安全設定，再用 `tools/test_build_checks.py` 測試警告偵測與失敗條件。
 2. `tools/check_warnings.py` 停用建置快取並強制重跑兩模組的 Debug、Release 單元測試和 Lint。它也會建置 AAR、POM、sample APK 和 Android 測試 APK，並檢查 Release 的完整相依圖。Android 測試 APK 僅編譯。
-3. Kotlin 和 Java 編譯器均將警告視為錯誤。接入測試會在暫存專案中注入兩種語言的警告，驗證兩個模組都會拒絕編譯。CI 另檢查編譯與縮減輸出，清除舊報告並要求四份有效的 Lint XML。即使工具以成功狀態結束，Kotlin metadata 錯誤、Kapt 警告、R8 缺失類別或 Gradle 棄用訊息仍會讓驗收失敗。
-4. 執行隔離的權杖刷新、接入和簽署回歸。流程只上傳 `android-builds` 和 `unit-test-reports` 等待下載，保留 14 天。
-5. 文件工作使用 Python 3.12 與 `requirements-docs.txt`。入口先確認目前安裝的 MkDocs 是鎖定的 1.x 版本，才略過 Material 對 2.0 的移轉公告。實際建置仍使用 `mkdocs build --strict --clean`，文件警告會使流程失敗。文件產物 `documentation` 保留 14 天。
+3. Kotlin 和 Java 編譯器均將警告視為錯誤。接入測試會在暫存專案中注入兩種語言的警告，驗證兩個模組都會拒絕編譯。`tools/check_warnings.py` 另檢查編譯與縮減輸出，清除舊報告並要求四份有效的 Lint XML。即使工具以成功狀態結束，Kotlin metadata 錯誤、Kapt 警告、R8 缺失類別或 Gradle 棄用訊息仍會讓驗收失敗。
+4. 執行隔離的權杖刷新、接入和簽署回歸。指令見下方「sample 的簽署與發行檢查」。
+5. 文件工作使用 Python 3.12 與 `requirements-docs.txt`。入口先確認目前安裝的 MkDocs 是鎖定的 1.x 版本，才略過 Material 對 2.0 的移轉公告。實際建置仍使用 `mkdocs build --strict --clean`，文件警告會使流程失敗。
+6. 正式原始碼不得使用 OkHttp 內部 API。下列指令沒有任何輸出才算通過：`git grep -nE 'import okhttp3\.internal|class OkHttpUtils|getTags\$okhttp|getHeaders\$okhttp|getCache\$okhttp|addLenient\$okhttp' -- ':(glob)net/src/main/**/*.kt' ':(glob)net/src/main/**/*.java'`
 
 ### 套件升版提示與縮減規則
 
-sample 將 `AndroidGradlePluginVersion`、`GradleDependency` 和 `NewerVersionAvailable` 顯示為提示。所有提示都會留在 Lint 報告和 CI 記錄。驗收僅接受 `tools/check_warnings.py` 中已核對的套件、現用版本、來源檔和升版訊息。其他提示、警告與錯誤一律失敗。更新套件時要一併重驗相容性並更新清單。
+sample 將 `AndroidGradlePluginVersion`、`GradleDependency` 和 `NewerVersionAvailable` 顯示為提示。所有提示都會留在 Lint 報告。驗收僅接受 `tools/check_warnings.py` 中已核對的套件、現用版本、來源檔和升版訊息。其他提示、警告與錯誤一律失敗。更新套件時要一併重驗相容性並更新清單。
 
 - Net 保留既有 OkHttp 與協程公開簽章。AndroidX、Compose、BRV 和測試工具採用這次通過 API 21 相容檢查的組合。更換 Kotlin、AGP 或 Dokka 時要重新驗證兩種建置變體、發行資訊與外部呼叫端。
 - sample 使用 Fastjson2 的 Android 版本，搭配 MMKV 1.3 LTS 保留 32 位元與 API 21 支援，詳見 [MMKV Android 說明](https://github.com/Tencent/MMKV/wiki/android_setup)。檢查包括兩個 APK 的 16 KB 封裝對齊與 64 位元 ELF 載入區段。
@@ -142,13 +143,7 @@ python3.12 -m venv /tmp/net-docs-venv
 /tmp/net-docs-venv/bin/python tools/build_docs.py
 ```
 
-### Fork 的 CI 範圍
-
-目前只執行測試、建置與產物上傳，沒有自動發布流程。文件不會部署至 GitHub Pages，也不會建立 Release 或發布 Maven 套件；不需要設定 Pages、部署變數或發布用 secret。
-
-所有 job 的 `GITHUB_TOKEN` 都只有 `contents: read`。舊的 `main.yml` 文件部署流程已移除；日後需要對外發布時，再依這個 fork 的版本與發布位置另行設計。若倉庫的 branch protection／ruleset 綁定舊的 `build` 或 `ci` 名稱，請核對並更新所需檢查。
-
-執行成功後，可在 GitHub Actions 該次執行頁面的 Artifacts 下載 `android-builds`、`unit-test-reports` 與 `documentation`。本機驗證不代表 GitHub runner 已驗證；提交推送後仍需確認 Actions 結果。
+本 fork 沒有自動發布流程，不會部署文件、建立 Release 或發布 Maven 套件。
 
 ## sample 的簽署與發行檢查
 
@@ -163,7 +158,7 @@ Debug 使用 Android 標準開發金鑰。Release 預設不簽署。需要簽署
 
 舊版曾將簽署資料和範例 API 憑證納入版控。移除追蹤不會清除 Git 歷史。發布前請由憑證持有人確認共用範圍，依發行平台規則安排輪替，不要再次使用已暴露的憑證。
 
-在沒有設定簽署環境變數的乾淨環境執行下列檢查，請使用上方 CI 的工具版本。
+在沒有設定簽署環境變數的乾淨環境執行下列檢查，請使用上方列出的工具版本。
 
 ```sh
 python3 tools/check_security.py

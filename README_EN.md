@@ -88,7 +88,7 @@ This repository is the `rocker027/Net` compatibility fork. The upstream document
 
 ## Installation
 
-This fork requires Android 5.0 (API 21) or later. The project uses OkHttp 4.10.0 and Coroutines 1.6.4. To build from source, use JDK 17 and Android SDK 36. See the [build checks](docs/RELEASE.md#ci). The `3.7.0-compat.2` coordinates below are for a **local Maven publication**; they do not imply that this tag or a JitPack release is available remotely. Rebuild and publish this checkout locally to consume its current fixes:
+This fork requires Android 5.0 (API 21) or later. The project uses OkHttp 4.10.0 and Coroutines 1.6.4. To build from source, use JDK 17 and Android SDK 36. See the [build checks](docs/RELEASE.md#建置與驗證). The `3.7.0-compat.2` coordinates below are for a **local Maven publication**; they do not imply that this tag or a JitPack release is available remotely. Rebuild and publish this checkout locally to consume its current fixes:
 
 ```bash
 ./gradlew :net:assembleRelease :net:publishReleasePublicationToMavenLocal
