@@ -215,6 +215,6 @@ sample 新增 ViewBinding 與 DataBinding 畫面，與 Compose 共用 `DemoMvvmV
 
 ## 3.7.0-compat.3：lambda 自身逾時改判（2026-12-29；`AISDLC-2026-1229-net-ergonomic-helpers`）
 
-- 行為變更：`addOriginHeader` 的 lambda 內 `withTimeout` 到期，原本被當成呼叫端取消。`netResult` 直接拋出、`launch` 後續不執行、`emitNet` 停在 Loading。現在是一般失敗（`NETWORK`、不可重試。`callTimeout` 在 lambda 執行中到期時，協程入口仍為 `TIMEOUT`）。原例外在 `ProtocolException` 的 `cause` 的 `suppressed`。診斷事件的錯誤類型由 `CANCELLATION` 變為 `NETWORK`。
+- 行為變更：`addOriginHeader` 的 lambda 內 `withTimeout` 到期，原本被當成呼叫端取消。`netResult` 直接拋出、`launch` 後續不執行、`emitNet` 停在 Loading。現在是一般失敗（`NETWORK`、不可重試。`callTimeout` 在 lambda 執行中到期時，協程入口則為 `TIMEOUT`，可重試）。原例外在 `ProtocolException` 的 `cause` 的 `suppressed`。診斷事件的錯誤類型由 `CANCELLATION` 變為 `NETWORK`。
 - `OriginHeader.kt` 因此引用 coroutines 類別。消費端本來就必須自行提供 coroutines。
 - 移除 GitHub Actions workflow。檢查改在本機執行，見 [docs/RELEASE.md](docs/RELEASE.md)。

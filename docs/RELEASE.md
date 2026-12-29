@@ -171,4 +171,4 @@ python3 tools/check_integration.py
 git grep -nE 'import okhttp3\.internal|class OkHttpUtils|getTags\$okhttp|getHeaders\$okhttp|getCache\$okhttp|addLenient\$okhttp' -- ':(top,glob)net/src/main/**/*.kt' ':(top,glob)net/src/main/**/*.java'
 ```
 
-最後一項檢查會把本次建置的 AAR 和 POM 放入暫存 Maven 倉庫，以 SDK 33 檢查傳遞相依並編譯 Kotlin 與 Java 使用端。另一個 SDK 36 專案直接載入 AAR。檢查也涵蓋直接與間接引入偵錯套件的拒絕行為，以及未簽署、部分設定與合成測試簽章。請先完成前述建置，準備離線依賴。流程不會安裝或啟動 App。
+`tools/check_integration.py` 會把本次建置的 AAR 和 POM 放入暫存 Maven 倉庫，以 SDK 33 檢查傳遞相依並編譯 Kotlin 與 Java 使用端。另一個 SDK 36 專案直接載入 AAR。檢查也涵蓋直接與間接引入偵錯套件的拒絕行為，以及未簽署、部分設定與合成測試簽章。請先完成前述建置，準備離線依賴。流程不會安裝或啟動 App。區塊最後的 `git grep` 沒有任何輸出（結束碼 1）才算通過。
