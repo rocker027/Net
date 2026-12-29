@@ -1,11 +1,15 @@
 package com.drake.net.okhttp
 
+import com.drake.net.exception.causes
+import kotlinx.coroutines.TimeoutCancellationException
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import java.io.IOException
 import java.net.ProtocolException
+import java.util.concurrent.CancellationException
 
 private const val SENT_PLACEHOLDER = "redacted"
 private const val UNSENT_PLACEHOLDER = "not-sent"
@@ -68,7 +72,13 @@ private class OriginHeaderInterceptor(
         value(request)
     } catch (e: Exception) {
         if (e is InterruptedException) Thread.currentThread().interrupt()
-        throw ProtocolException("origin header '$name' provider failed").apply { initCause(e) }
+        throw ProtocolException("origin header '$name' provider failed").apply { initCause(failureCause(e)) }
+    }
+
+    private fun failureCause(error: Exception): Throwable {
+        val cancellation = error.causes().firstOrNull { it is CancellationException }
+        if (cancellation !is TimeoutCancellationException) return error
+        return IOException("origin header '$name' provider timed out").apply { addSuppressed(error) }
     }
 
     private fun verified(candidate: String): String {

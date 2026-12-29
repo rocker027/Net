@@ -50,9 +50,10 @@ NetConfig.initialize("https://api.example.com", this) {
 - 該名稱由攔截器獨占。呼叫端或應用層攔截器自行設定的同名標頭會被移除或取代。需要依請求改值時，在 lambda 內依 `request` 判斷。
 - lambda 回傳 `null`、空字串，或只含空格與 tab 時不附帶。
 - 值含可見 ASCII、空格、tab 以外的字元（含只有換行）時拋 `ProtocolException`，請求不送出，訊息不含該值。
-- lambda 拋出任何例外都包成 `ProtocolException`，原例外放在 `cause`，只有 `Error` 原樣外拋。包含 `IOException` 與 `CancellationException`：原樣外拋時，OkHttp 可能無限重試，或讓直接 `enqueue` 的呼叫端當掉。
-- lambda 拋 `CancellationException` 時，結果依入口而不同。`netResult`、`netFlow`、`emitNet` 與 `toNetResult` 仍判為取消。直接呼叫 `netGet`、`await`、`execute` 時，外層不是取消例外，取消在 cause 鏈內。預設的 `NetErrorHandler` 不會略過它，例如 `scopeNetLife` 會當成請求失敗來提示。
-- lambda 的其他例外（含它自己連網逾時、DNS 失敗）經 Net 後，`kind` 是 `NETWORK` 而不是 `TIMEOUT`，`isRetryable` 是 `false`，預設提示是 `request_failure`。需要原因時用 `findCause<SocketTimeoutException>()` 等讀取。`callTimeout` 在 lambda 執行中就到期時例外：`netGet`、`await` 等協程入口依逾時處理，`kind` 是 `TIMEOUT`，`isRetryable` 是 `true`。
+- lambda 拋出任何例外都包成 `ProtocolException`，只有 `Error` 原樣外拋。包含 `IOException` 與 `CancellationException`：原樣外拋時，OkHttp 可能無限重試，或讓直接 `enqueue` 的呼叫端當掉。原例外放在 `cause`，下一條的自身逾時除外。
+- lambda 自身逾時算一般失敗，不算取消。判準是原因鏈中第一個取消例外為 `TimeoutCancellationException`，例如 lambda 內的 `withTimeout` 到期。此時 `cause` 是 `IOException`，原例外放在它的 `suppressed`。呼叫端協程本身被取消或逾時時，`netGet`、`netResult` 仍回取消。
+- lambda 拋其他 `CancellationException`（含刻意把逾時包成取消例外）時，結果依入口而不同。`netResult`、`netFlow`、`emitNet` 與 `toNetResult` 仍判為取消。直接呼叫 `netGet`、`await`、`execute` 時，外層不是取消例外，取消在 cause 鏈內。預設的 `NetErrorHandler` 不會略過它，例如 `scopeNetLife` 會當成請求失敗來提示。
+- lambda 的其他例外（含自身逾時、它自己連網逾時、DNS 失敗）經 Net 後，`kind` 是 `NETWORK` 而不是 `TIMEOUT`，`isRetryable` 是 `false`，預設提示是 `request_failure`。需要原因時用 `findCause<SocketTimeoutException>()` 等讀取。`callTimeout` 在 lambda 執行中就到期時例外：`netGet`、`await` 等協程入口依逾時處理，`kind` 是 `TIMEOUT`，`isRetryable` 是 `true`。同步的 `execute()`、`toResult()` 不做這個轉換，預設提示是 `net_other_error`。
 - 不接受明文來源、空清單、不合法的標頭名稱，以及 `Host`、`Content-Length`、`Transfer-Encoding`、`Connection`。
 - 只想做比對時使用 `HttpUrl.isTrustedOrigin(origin)`。
 

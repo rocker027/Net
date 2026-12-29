@@ -212,3 +212,9 @@ sample 新增 ViewBinding 與 DataBinding 畫面，與 Compose 共用 `DemoMvvmV
 `isRetryable` 與 `RetryInterceptor` 共用同一組狀態碼，`RetryInterceptor` 的行為沒有改變。`netResult` 的失敗分類抽成與 `toNetResult` 共用的內部函式，行為沒有改變。
 
 原始碼層面的注意事項：子類別或使用端若已有同名成員／擴充（例如 `onUploadProgress`），呼叫解析可能改變。新 API 需重新建置接入。未更新版本號，也未執行發布。執行 `assembleRelease` 會覆寫本機 `dist/aar` 內同版本號的 AAR；先前建置的 `3.7.0-compat.2` 不含這些 API。
+
+## lambda 自身逾時改判（2026-12-29；`AISDLC-2026-1229-net-ergonomic-helpers`）
+
+- 行為變更：`addOriginHeader` 的 lambda 內 `withTimeout` 到期，原本被當成呼叫端取消。`netResult` 直接拋出、`launch` 後續不執行、`emitNet` 停在 Loading。現在是一般失敗（`NETWORK`、不可重試），原例外在 `cause` 的 `suppressed`。診斷事件的錯誤類型由 `CANCELLATION` 變為 `NETWORK`。
+- `OriginHeader.kt` 因此引用 coroutines 類別。消費端本來就必須自行提供 coroutines。
+- 移除 GitHub Actions workflow。檢查改在本機執行，見 [docs/RELEASE.md](docs/RELEASE.md)。

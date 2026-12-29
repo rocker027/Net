@@ -99,11 +99,11 @@ val name = netResult { repository.profile() }
 
 已知限制：
 
-- 同步的 `execute()`／`toResult()` 被 `Net.cancelId` 等取消時，拋出的不是取消例外。`toNetResult` 會得到 `Failure`，`isRetryable` 可能為 `true`。需要取消語意時改用 `netResult` 搭配 `await`。
+- 同步的 `execute()`／`toResult()` 被 `Net.cancelId` 等取消時，拋出的不是取消例外。`toNetResult` 會得到 `Failure`，`isRetryable` 可能為 `true`。它們是一般函式，也不感知呼叫端協程的取消。需要取消語意時改用 `netResult` 搭配 `await`。
 - 讀取回應內容途中斷線時為 `false`。
 - 同步的 `execute()`／`toResult()` 在讀取回應內容或下載途中遇到 `callTimeout` 時為 `false`。需要一致結果時改用 `await`。
 - 使用 `FORCE_CACHE` 但沒有快取時，OkHttp 回 504，`isRetryable` 為 `true`，重送仍只讀快取。
-- `addOriginHeader` 的 lambda 失敗時為 `false`，即使原因是逾時、連線失敗或 DNS 失敗。`callTimeout` 在 lambda 執行中就到期時例外，協程入口會依逾時處理，為 `true`。見[攔截器](interceptor.md)。
+- `addOriginHeader` 的 lambda 失敗時為 `false`，即使原因是逾時（含 lambda 內的 `withTimeout`）、連線失敗或 DNS 失敗。`callTimeout` 在 lambda 執行中就到期時例外，協程入口會依逾時處理，為 `true`。lambda 拋出取消時（自身逾時除外），`netResult` 直接拋出取消，不產生 `Failure`。見[攔截器](interceptor.md)。
 
 ## emitNet
 
