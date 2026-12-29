@@ -66,7 +66,7 @@ def add_consumer_sources(client):
     project = ET.parse(pom)
     group, name, version, packaging = (project.findtext("{*}" + key) for key in
                                       ("groupId", "artifactId", "version", "packaging"))
-    verify((group, name, version, packaging) == ("com.github.rocker027", "Net", "3.7.0-compat.2", "aar"),
+    verify((group, name, version, packaging) == ("com.github.rocker027", "Net", "3.7.0-compat.3", "aar"),
            "Release POM 座標及格式正確")
     versioned_aar = ROOT / "dist/aar" / f"{name}-{version}.aar"
     verify(versioned_aar.is_file() and versioned_aar.read_bytes() == (client.parent / "net-release.aar").read_bytes(),

@@ -102,7 +102,7 @@ result.dispatchError { error -> error.httpCode == 404 }
 
 ## 安装
 
-本 fork 最低支援 Android 5.0（API 21），依賴為 OkHttp 4.10.0 和 Coroutines 1.6.4。從原始碼建置請使用 JDK 17 和 Android SDK 36，詳見[建置與驗證](docs/RELEASE.md#建置與驗證)。以下 `3.7.0-compat.2` 座標供**本機 Maven 發布**使用，不表示遠端已有對應 Tag 或 JitPack 成品。若要使用目前 checkout 的修正，請先重新建置並發布至本機：
+本 fork 最低支援 Android 5.0（API 21），依賴為 OkHttp 4.10.0 和 Coroutines 1.6.4。從原始碼建置請使用 JDK 17 和 Android SDK 36，詳見[建置與驗證](docs/RELEASE.md#建置與驗證)。以下 `3.7.0-compat.3` 座標供**本機 Maven 發布**使用，不表示遠端已有對應 Tag 或 JitPack 成品。若要使用目前 checkout 的修正，請先重新建置並發布至本機：
 
 ```bash
 ./gradlew :net:assembleRelease :net:publishReleasePublicationToMavenLocal
@@ -111,7 +111,7 @@ result.dispatchError { error -> error.httpCode == 404 }
 消費端專案的 repositories 加入 `mavenLocal()`，再加入：
 
 ```groovy
-implementation 'com.github.rocker027:Net:3.7.0-compat.2'
+implementation 'com.github.rocker027:Net:3.7.0-compat.3'
 implementation 'com.squareup.okhttp3:okhttp:4.10.0'
 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4'
 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'

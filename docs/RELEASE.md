@@ -3,7 +3,7 @@
 ## 座標
 
 ```text
-com.github.rocker027:Net:3.7.0-compat.2
+com.github.rocker027:Net:3.7.0-compat.3
 ```
 
 上述座標目前供本機 Maven 發布使用，尚未發布遠端 Tag。使用目前原始碼修正前，須重新建置並發布本機 AAR；歷史 AAR 不包含後續修改。
@@ -13,7 +13,7 @@ com.github.rocker027:Net:3.7.0-compat.2
 ## 本機消費端接入（已產出 AAR）
 
 只需要帶版本號的 AAR 時，在專案根目錄執行 `./gradlew :net:assembleRelease`。
-Gradle 會依 Maven 的套件名稱和版本自動產生 `dist/aar/Net-3.7.0-compat.2.aar`，保留原始 AAR，且不會發布至 Maven 倉庫。
+Gradle 會依 Maven 的套件名稱和版本自動產生 `dist/aar/Net-3.7.0-compat.3.aar`，保留原始 AAR，且不會發布至 Maven 倉庫。
 
 若要同時發布到兩個本機 Maven 倉庫，執行以下命令。
 
@@ -28,9 +28,9 @@ Gradle 會依 Maven 的套件名稱和版本自動產生 `dist/aar/Net-3.7.0-com
 | 用途 | 路徑 |
 | --- | --- |
 | 原始 AAR | `net/build/outputs/aar/net-release.aar` |
-| 帶版本號的 AAR | `dist/aar/Net-3.7.0-compat.2.aar`（自動產生，`dist/` 不入庫） |
+| 帶版本號的 AAR | `dist/aar/Net-3.7.0-compat.3.aar`（自動產生，`dist/` 不入庫） |
 | 本地 Maven 倉庫 | `dist/maven/` |
-| mavenLocal | `~/.m2/repository/com/github/rocker027/Net/3.7.0-compat.2/` |
+| mavenLocal | `~/.m2/repository/com/github/rocker027/Net/3.7.0-compat.3/` |
 
 ### 方式 A：mavenLocal（建議）
 
@@ -46,7 +46,7 @@ repositories {
 
 ```gradle
 dependencies {
-    implementation 'com.github.rocker027:Net:3.7.0-compat.2'
+    implementation 'com.github.rocker027:Net:3.7.0-compat.3'
 
     // Net 對下列依賴為 compileOnly，消費端必須自行提供
     implementation 'com.squareup.okhttp3:okhttp:4.10.0'
@@ -72,7 +72,7 @@ repositories {
 
 ```gradle
 dependencies {
-    implementation files('libs/Net-3.7.0-compat.2.aar')
+    implementation files('libs/Net-3.7.0-compat.3.aar')
     implementation 'androidx.documentfile:documentfile:1.0.1'
     implementation 'androidx.startup:startup-runtime:1.1.1'
     implementation 'com.squareup.okhttp3:okhttp:4.10.0'
@@ -108,6 +108,7 @@ OkHttp 5.3.2／協程 1.10.2：只在消費端 dc-ned-android 以重建的 AAR �
 - `Get`／`Post` 恢復結構化併發；取消會 `Call.cancel()`。
 - `Request.tags()` 可變 map 已廢棄；請用 Builder `tagOf`／預置 listeners。
 - `3.7.0-compat.2`：沒有可用 Base 時，`URLParseException` 改在建立請求時拋出；協程取消會真的中止請求；完整說明見 `COMPAT.md`「3.7.0-compat.2」。
+- `3.7.0-compat.3`：新增結果運算子、進度 lambda 與來源標頭；`addOriginHeader` 的 lambda 自身逾時算一般失敗。相對 compat.2 也包含 2026-10-07 之後各節的變更，見 `COMPAT.md`。
 
 詳見根目錄 `COMPAT.md`、`COMPAT-CANCEL.md`、`docs/INTEGRATION.md`。
 
